@@ -4,6 +4,9 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Waiting for the owner's decision
 
+- [ ] [Owner] Try branch `task/ui-fixes-and-punctuation` in Chrome with a real microphone (dictation adds no punctuation; chunk-start ordinary-word capitals are normalized, new card order), then say whether to commit and merge it (D31).
+- [ ] [Owner] Natural voice and one-click feedback both need the back end (D29). Say whether to start it now; it needs her Cloudflare account, an Anthropic API key with a spending cap, and for voices a text-to-speech provider account.
+
 - [ ] [Owner] Point Orca at `well-said/` (not the parent `Well-Said/`) so `AGENTS.md` and `CLAUDE.md` load.
 - [ ] [Owner] Before the repo goes public, decide: keep `legacy/` (its questions are specific to the owner), the three claude.ai links in `docs/`, the name in `LICENSE`, and which email appears on commits.
 - [ ] [Owner] Review the 40 draft topics in `content/impromptu-topics-draft.md` (groups and 60 s / 2 min length already approved, D26); say whether finance topics keep their own list or are mixed into the other three (D28: no switch-off group).
@@ -26,7 +29,6 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 ## Engineering
 
 - [ ] [Any] Import replaces everything: `importData()` overwrites question bank, model answers and history. Merge instead, or warn before overwriting.
-- [ ] [Any] Check the default model id in Settings (`claude-sonnet-5-5`) against the models currently available; update if retired.
 - [ ] [Any] Add "Shadow the rewrite" button under feedback (offered to owner, not yet confirmed).
 - [ ] [Any] Mobile layout check on a real phone; Safari behavior when `SpeechRecognition` is missing.
 - [ ] [Any] Guard against Chrome `speechSynthesis` stopping on long utterances (split long sentences).
@@ -34,6 +36,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Any] Accessibility pass: contrast of muted text on the watercolor background, focus order in dialogs, `aria-live` for the countdown.
 - [ ] [Any] Refresh `design/screenshots/` (older than the current footer and labels); fix "about 1 words" in `prompts/feedback-prompt.md`.
 - [ ] [Any] Back end steps 1–3 (`docs/BACKEND_PLAN.md`).
+- [ ] [Any] With the back end: punctuate the dictated transcript with the model, keeping every word (same `plain()` check as auto pauses).
 - [ ] [Any] After the back end: impromptu speaking, mock interview, avatar interviewer (PRD P8–P10, `ROADMAP.md` v2.1). Requirements still to be written with the owner.
 
 ## Known issues
@@ -52,3 +55,4 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - 2026-12-28 [Claude] Node installed; smoke test passes; `dist/` and `content/` regenerate with no differences.
 - 2026-12-28 [Owner] Impromptu speaking, mock interview and avatar interviewer added to the roadmap (D24–D26).
 - 2026-12-28 [Claude] Knowledge files reorganized with rules for agents (D27).
+- 2026-12-28 [Claude] On branch `task/ui-fixes-and-punctuation`, uncommitted: Start moved up, toast moved, phone Settings button, dictation joins chunks without app-added punctuation (ordinary chunk-start capital normalization; meaning-based punctuation needs the back end), default model id `claude-sonnet-5-6` (old default migrated). Smoke test extended; real microphone not tested.

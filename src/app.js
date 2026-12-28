@@ -101,10 +101,10 @@ const LIMITS = [[60, '60 sec'], [90, '90 sec'], [120, '2 min'], [180, '3 min']];
 
 /* ---------- storage ---------- */
 const KEY = 'answerFirst.v1';
-const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-5', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
+const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-6', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
 let D = load();
 function load() {
-  try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && typeof x === 'object') return { ...DEF, ...x, settings: { ...DEF.settings, ...(x.settings || {}) } }; } catch (_) {}
+  try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && typeof x === 'object') { const s = { ...DEF.settings, ...(x.settings || {}) }; if (s.model === 'claude-sonnet-5-5') s.model = DEF.settings.model; return { ...DEF, ...x, settings: s }; } } catch (_) {}
   return JSON.parse(JSON.stringify(DEF));
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { toast('Could not save: browser storage is full or blocked.'); } }
@@ -130,33 +130,68 @@ const limEn = s => s >= 120 ? (s / 60) + ' minutes' : s + ' seconds';
 const sents = t => (String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => /[A-Za-z]/.test(s));
 const count = (t, list) => list.map(([l, re]) => [l, (String(t || '').match(re) || []).length]).filter(x => x[1]);
 const plain = t => (String(t || '').replace(/\/+/g, ' ').toLowerCase().match(/[a-z0-9]+/g) || []).join(' ');
+const ordinaryStart = new Set("a able about above across actually after again ago almost alone already also although always am among an and another any anyone anything are around as at away back bad be because been before behind being below best better between big both but by can cannot care case certain clearly come common could day different did do does done don't can't won't didn't doesn't isn't wasn't down during each early easy either else enough even ever every everyone everything example far few first follow for from full further get give go good great had has have he he's help her here high him his how however if important in including into is it it's its just keep kind know large last later leave left less let like likely little long look made make many me mean might more most much must my near need never new next no not now of off often old on once one only or other our out over own particular people perhaps place point possible problem provide public quite rather really right same say see seem she she's should since small so some someone something sometimes soon still such take than that that's the their them then there there's therefore these they they're thing think this those though through time to today together too try two under understand until up us use useful very want was way we we're well were what when where which while who whole why will with within without would year yes yet you you're your it’s that’s we’re they’re you’re he’s she’s there’s don’t can’t won’t didn’t doesn’t isn’t wasn’t".split(' '));
+function continuedCase(part) {
+  const m = String(part || '').match(/^[A-Za-z][A-Za-z'’]*/); if (!m) return part;
+  const word = m[0], lower = word.toLowerCase();
+  // Names and uncommon words can be missed; only known ordinary title-case words are lowered.
+  const next = part.slice(word.length).match(/^\s+([A-Z][A-Za-z'’]*)/);
+  if (!ordinaryStart.has(lower) || /^i(?:['’]|$)/i.test(word) || /[A-Z]/.test(word.slice(1)) || /^[A-Z]+$/.test(word) || next) return part;
+  return lower + part.slice(word.length);
+}
+function dictationText() {
+  const chunks = st.chunks || [], raw = chunks.map(x => x.text).join(' ').trim();
+  let text = '';
+  chunks.forEach((chunk, i) => {
+    let part = String(chunk.text || '').trim(); if (!part) return;
+    if (!text) { text = part; return; }
+    const prev = chunks[i - 1];
+    text += ' ' + (/[.!?…]$/.test(String(prev.text || '').trim()) ? part : continuedCase(part));
+  });
+  // The app adds no punctuation or words; this check is the fallback if formatting ever loses a word.
+  return plain(text) === plain(raw) ? text : raw;
+}
 const pool = m => FW[m] ? FW[m].pool : QS.interview;
 const myQs = () => D.qbank.map(x => x.q);
 const today = () => new Date().toISOString().slice(0, 10);
 
 /* ---------- practice state ---------- */
-const st = { state: 'idle', topic: pool(set.mode)[0], custom: '', cur: '', curMode: set.mode, text: '', partial: '', t0: 0, secs: 0, lim: set.lim, timer: 0, thinkEnd: 0, mic: '', fb: '', fbState: '', hid: false };
+const st = { state: 'idle', topic: pool(set.mode)[0], custom: '', cur: '', curMode: set.mode, text: '', partial: '', chunks: [], t0: 0, secs: 0, lim: set.lim, timer: 0, thinkEnd: 0, mic: '', fb: '', fbState: '', hid: false };
 const topic = () => st.custom.trim() || st.topic;
 
 /* speech recognition (Web Speech API) */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
+function addChunk(text) {
+  text = String(text || '').trim(); if (!text) return;
+  st.chunks.push({ text });
+}
+function flushPartial() {
+  if (!st.partial) return;
+  addChunk(st.partial); st.partial = ''; st.text = dictationText();
+}
 function micStart() {
   if (!SR) { st.mic = 'none'; return; }
   try {
     rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
     rec.onresult = e => {
-      let fin = '', mid = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else mid += r[0].transcript; }
-      if (fin.trim()) st.text = (st.text + ' ' + fin.trim()).trim();
-      st.partial = mid.trim(); live();
+      if (st.state !== 'rec' || st.mic !== 'on') return;
+      let pending = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i], text = r[0].transcript;
+        if (r.isFinal) { if (i >= e.resultIndex) { addChunk(text); st.partial = ''; } }
+        else if (String(text || '').trim()) pending += (pending ? ' ' : '') + text.trim();
+      }
+      st.partial = pending;
+      st.text = dictationText();
+      live();
     };
-    rec.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; st.mic = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'fail'; render(); };
-    rec.onend = () => { if (st.state === 'rec' && st.mic === 'on') { try { rec.start(); } catch (_) {} } };
+    rec.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; flushPartial(); micStop(); st.mic = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'fail'; render(); };
+    rec.onend = () => { if (st.state === 'rec' && st.mic === 'on') { flushPartial(); try { rec.start(); } catch (_) {} } };
     rec.start(); st.mic = 'on';
   } catch (_) { st.mic = 'fail'; }
 }
-function micStop() { const r = rec; rec = null; if (r) { r.onend = null; try { r.stop(); } catch (_) {} } }
+function micStop() { const r = rec; rec = null; if (r) { r.onresult = null; r.onerror = null; r.onend = null; try { r.stop(); } catch (_) {} } }
 function live() {
   const e = $('#live'); if (!e) return;
   if (!st.text && !st.partial) { e.replaceChildren(h('i', { text: 'Start speaking. Your words will appear here…' })); return; }
@@ -174,16 +209,17 @@ function start() {
   go();
 }
 function go() {
-  Object.assign(st, { state: 'rec', text: '', partial: '', t0: Date.now(), secs: 0, lim: set.lim, fb: '', fbState: '', mic: '' });
+  Object.assign(st, { state: 'rec', text: '', partial: '', chunks: [], t0: Date.now(), secs: 0, lim: set.lim, fb: '', fbState: '', mic: '' });
   micStart(); clearInterval(st.timer);
   st.timer = setInterval(() => { const left = Math.max(0, st.lim - Math.floor((Date.now() - st.t0) / 1000)); const e = $('#left'); if (e) e.textContent = clock(left); if (left <= 0) stop(); }, 250);
   render();
 }
 function stop() {
   if (st.state !== 'rec') return;
-  clearInterval(st.timer); micStop();
-  const ta = $('#typed'); if (ta) st.text = ta.value;
-  if (st.partial) { st.text = (st.text + ' ' + st.partial).trim(); st.partial = ''; }
+  clearInterval(st.timer); if (st.mic === 'on') flushPartial(); micStop();
+  const ta = $('#typed');
+  if (ta) st.text = ta.value;
+  else st.text = dictationText();
   st.secs = Math.max(1, Math.min(st.lim, Math.round((Date.now() - st.t0) / 1000)));
   st.state = 'done';
   if (st.text.trim()) { D.history.unshift({ ts: new Date().toISOString(), date: today(), q: st.cur, mode: st.curMode, secs: st.secs, text: st.text.trim(), words: words(st.text) }); D.history = D.history.slice(0, 200); persist(); }
@@ -425,21 +461,22 @@ function practice() {
   const think = st.state === 'think', recg = st.state === 'rec', done = st.state === 'done', idle = !think && !recg && !done;
   const out = [];
   out.push(h('div', { class: 'hd' }, h('h2', { text: 'Practice' }), h('span', { class: 'note', text: D.history.length + (D.history.length === 1 ? ' answer' : ' answers') + ' recorded' })));
-  if (idle) out.push(modePicker());
+  if (idle) out.push(h('div', { class: 'now', text: FW[set.mode] ? FW[set.mode].label : 'Free answer' }));
   out.push(h('div', { class: 'q' }, idle ? topic() : st.cur));
   if (idle) {
     const mine = myQs(), opt = x => { const o = h('option', { value: x, text: x }); if (x === st.topic) o.selected = true; return o; };
+    out.push(h('div', { class: 'row' },
+      h('select', { class: 'inl', 'aria-label': 'Time limit', onchange: e => { set.lim = +e.target.value; persist(); render(); } }, LIMITS.map(([v, l]) => { const o = h('option', { value: String(v), text: l }); if (v === set.lim) o.selected = true; return o; })),
+      h('button', { class: 'btn pri', type: 'button', text: 'Start', onclick: start }),
+      h('button', { class: 'btn', type: 'button', text: 'Random question', onclick: () => { const all = [...myQs(), ...pool(set.mode)]; st.custom = ''; st.topic = all[Math.floor(Math.random() * all.length)]; render(); } })));
+    out.push(h('p', { class: 'note', text: SR ? 'Press Start and speak. Your words are transcribed live and the timer stops on its own.' : 'This browser has no built-in speech recognition. Use Chrome or Edge, or type your answer (or use your system dictation) when the timer starts.' }));
+    out.push(modePicker());
     out.push(h('div', { class: 'two' },
       h('label', { class: 'f' }, 'Pick a question', h('select', { onchange: e => { st.topic = e.target.value; st.custom = ''; render(); } }, mine.length ? h('optgroup', { label: 'My questions' }, mine.map(opt)) : null, h('optgroup', { label: FW[set.mode] ? FW[set.mode].name + ' questions' : 'Interview questions' }, pool(set.mode).map(opt)))),
       h('label', { class: 'f' }, 'Or write your own', h('input', { type: 'text', id: 'custom', value: st.custom, autocomplete: 'off', placeholder: 'Type any question', oninput: e => { st.custom = e.target.value; const q = document.querySelector('.q'); if (q) q.textContent = topic(); } }))));
     out.push(h('div', { class: 'row' },
       h('button', { class: 'btn sm', type: 'button', text: 'Add my question', onclick: () => { const q = st.custom.trim(); if (!q) { toast('Write a question first.'); return; } if (myQs().includes(q) || QS.interview.includes(q) || Object.values(FW).some(f => f.pool.includes(q))) { toast('That question is already in the list.'); return; } D.qbank.push({ q }); st.topic = q; st.custom = ''; persist(); render(); } }),
       mine.includes(st.topic) && !st.custom.trim() ? h('button', { class: 'btn sm danger', type: 'button', text: 'Remove this question', onclick: () => { D.qbank = D.qbank.filter(x => x.q !== st.topic); st.topic = pool(set.mode)[0]; persist(); render(); } }) : null));
-    out.push(h('div', { class: 'row' },
-      h('select', { class: 'inl', 'aria-label': 'Time limit', onchange: e => { set.lim = +e.target.value; persist(); render(); } }, LIMITS.map(([v, l]) => { const o = h('option', { value: String(v), text: l }); if (v === set.lim) o.selected = true; return o; })),
-      h('button', { class: 'btn pri', type: 'button', text: 'Start', onclick: start }),
-      h('button', { class: 'btn', type: 'button', text: 'Random question', onclick: () => { const all = [...myQs(), ...pool(set.mode)]; st.custom = ''; st.topic = all[Math.floor(Math.random() * all.length)]; render(); } })));
-    out.push(h('p', { class: 'note', text: SR ? 'Press Start and speak. Your words are transcribed live and the timer stops on its own.' : 'This browser has no built-in speech recognition. Use Chrome or Edge, or type your answer (or use your system dictation) when the timer starts.' }));
     out.push(fwBox(set.mode), answerBox(topic()));
   }
   if (think) out.push(h('div', { class: 'clock' }, h('span', { id: 'think', text: String(Math.max(0, Math.ceil((st.thinkEnd - Date.now()) / 1000))) }), h('small', { text: ' Don’t speak yet. Decide your first sentence.' })),
@@ -447,7 +484,8 @@ function practice() {
   if (recg) out.push(fwBox(st.curMode, true), h('div', { class: 'clock' }, h('span', { id: 'left', text: clock(Math.max(0, st.lim - Math.floor((Date.now() - st.t0) / 1000))) }), h('small', { text: ' / ' + limEn(st.lim) })),
     st.mic === 'on' ? h('div', { class: 'live', id: 'live', 'aria-live': 'off' }) : h('textarea', { id: 'typed', placeholder: 'Type or dictate your answer here', oninput: e => { st.text = e.target.value; } }, st.text),
     st.mic === 'denied' ? h('p', { class: 'note', text: 'Microphone access was blocked. Allow it in the address bar, or type your answer.' }) : st.mic === 'fail' ? h('p', { class: 'note', text: 'Speech recognition stopped. Keep going by typing, or use your system dictation.' }) : null,
-    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Done', onclick: stop }), st.mic === 'on' ? h('button', { class: 'btn', type: 'button', text: 'Type instead', onclick: () => { micStop(); if (st.partial) { st.text = (st.text + ' ' + st.partial).trim(); st.partial = ''; } st.mic = 'typed'; render(); } }) : null));
+    st.mic === 'on' ? h('p', { class: 'note', text: 'Dictation has no punctuation yet; edit the transcript if needed.' }) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Done', onclick: stop }), st.mic === 'on' ? h('button', { class: 'btn', type: 'button', text: 'Type instead', onclick: () => { flushPartial(); micStop(); st.text = dictationText(); st.mic = 'typed'; render(); } }) : null));
   if (done) {
     const w = words(st.text), wpm = st.secs ? Math.round(w / st.secs * 60) : 0, rw = rewriteOf(st.fb);
     out.push(h('p', { class: 'note', text: st.secs + (st.secs === 1 ? ' second · ' : ' seconds · ') + w + ' words · ' + wpm + ' words per minute (natural pace is about 130–160). Fix any transcription errors below.' }), checkBox(),
