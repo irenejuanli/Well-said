@@ -25,7 +25,15 @@ Cloudflare Worker, step by step (see `docs/BACKEND_PLAN.md`):
 5. `/speak` with cloud text-to-speech and audio caching.
 6. Spending caps at each provider; document costs in README.
 
-## v2.1 Progress
+## v2.1 New practice modes (after the back end; decisions D24, D25)
+
+The owner is not satisfied with the "Copy prompt" route, so these modes wait for the v2.0 Worker and are not built on Copy prompt.
+
+- **Impromptu speaking.** 20 seconds of preparation, then speak. Topics from workplace situations, finance situations and behavioral questions. Then 60 seconds or 2 minutes to speak. Four topic groups approved (D26); 40 draft topics in `content/impromptu-topics-draft.md` await the owner's review.
+- **Mock interview.** The interviewer asks follow-up questions based on the answer, at most two per question.
+- **Avatar interviewer.** Now in scope (was a non-goal). Design, provider and cost not yet explored; build after the text/voice mock interview works.
+
+## v2.2 Progress
 
 - Progress page (direction C): time to first point, filler trend, streaks.
 - Vocal variety drills (pace, volume, emphasis) from the original notes.
@@ -33,4 +41,3 @@ Cloudflare Worker, step by step (see `docs/BACKEND_PLAN.md`):
 ## Later, only if users ask
 
 - Accounts and sync (Supabase + Google sign-in), privacy policy, account deletion.
-- Mock interviewer follow-up questions.

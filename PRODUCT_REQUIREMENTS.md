@@ -10,7 +10,7 @@ Status key: ✅ built · 🟡 partial · ⬜ not started
 - G4. Zero setup: no account, no install, free; works in a modern browser.
 - G5. The speaker's data stays on their device unless they choose otherwise.
 
-Non-goals for now: live meeting overlays, avatar mock interviewers, accent or pronunciation scoring, team or enterprise features.
+Non-goals for now: live meeting overlays, accent or pronunciation scoring, team or enterprise features.
 
 ## 2. Practice flow
 
@@ -23,6 +23,9 @@ Non-goals for now: live meeting overlays, avatar mock interviewers, accent or pr
 | P5 | Optional 3-second "don't speak yet, decide your first sentence" countdown with "Ready, start" and "Cancel". On by default. | ✅ |
 | P6 | Live speech-to-text while recording; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. | ✅ (Chrome/Edge best) |
 | P7 | Instant checks after an answer: duration, words, words per minute; first sentence shown against the framework's label; filler counts; softener counts in PRO. | ✅ |
+| P8 | **Impromptu speaking mode:** 20-second preparation countdown, then 60 seconds or 2 minutes to speak; four topic groups (finance and markets, workplace, behavioral, opinions and warm-ups); draft bank in `content/impromptu-topics-draft.md`. Needs the back end. `DECISIONS.md` D24–D26. | ⬜ |
+| P9 | **Mock interview mode:** interviewer asks at most two follow-up questions based on the answer. Needs the back end. | ⬜ |
+| P10 | **Avatar interviewer** for the mock interview. Not yet designed. | ⬜ |
 
 ## 3. Feedback
 

@@ -6,7 +6,7 @@ A browser-based speaking coach for interviews, presentations and everyday workpl
 
 > Draft, to be rewritten by the owner: I built it while preparing for finance interviews in a second language. I knew what I wanted to say, but under pressure I explained my reasoning before my conclusion and filled the silence with "I think" and "it depends". This tool makes those habits visible and gives me a structured way to fix them.
 
-**Live demo:** `https://<your-username>.github.io/well-said/`
+**Live demo:** not deployed yet. Planned address: `https://<your-username>.github.io/well-said/`
 
 ## What it does
 
@@ -30,19 +30,32 @@ Most AI speaking coaches score *how* you sound: pace, filler words, tone. Well S
 |---|---|
 | `src/` | Source: `index.html`, `style.css`, `app.js` |
 | `dist/index.html` | Deployable single file (built from `src/`) |
-| `content/` | Frameworks and question banks (generated docs) |
+| `content/` | Frameworks and question banks (generated from `src/app.js`), plus drafts for planned modes |
 | `prompts/` | AI coaching prompts and output contract |
 | `design/` | Design explorations and screenshots |
 | `docs/` | Architecture, running, deployment, back-end plan, competitors, missing context |
 | `legacy/` | Original Claude-dashboard version (reference) |
 | `tests/e2e/` | Playwright smoke test |
 | `scripts/` | Build and content-export scripts |
+| `data/` | Notes on personal practice data, which is kept out of the repository |
 
-Project knowledge: `PROJECT_CONTEXT.md`, `PRODUCT_REQUIREMENTS.md`, `DECISIONS.md`, `ROADMAP.md`, `TASKS.md`. Agent instructions: `AGENTS.md`, `CLAUDE.md`.
+## Project knowledge
+
+| File | Read it for |
+|---|---|
+| `PROJECT_CONTEXT.md` | Purpose, users, history and current status |
+| `DECISIONS.md` | Product and design decisions and the reasons behind them |
+| `TASKS.md` | Open work and known issues |
+| `PRODUCT_REQUIREMENTS.md`, `ROADMAP.md` | What is built, what is planned, in what order |
+| `AGENTS.md`, `CLAUDE.md` | Rules for AI coding agents working in this repository |
 
 ## Run
 
 Open `dist/index.html` in Chrome, or serve it: `cd dist && python3 -m http.server 8000`. Development and tests: `docs/RUNNING.md`. Deployment: `docs/DEPLOY_GITHUB_PAGES.md`.
+
+## Planned
+
+Feedback without your own key (a small back end), then impromptu speaking and a mock interview with follow-up questions. See `ROADMAP.md`.
 
 ## Privacy
 

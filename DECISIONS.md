@@ -1,6 +1,25 @@
 # Decisions and owner feedback
 
-Newest first. "Owner" is Irene Juan Li. Earlier entries come from the original dashboard work; their wording is summarized (see `docs/MISSING_CONTEXT.md`).
+The record of what the owner decided and why, newest first. "Owner" is the person who owns this project.
+
+How to use this file (full rules in `AGENTS.md` › Knowledge files):
+
+- Add a row at the top of the newest section with the next number, in the same session the decision is made.
+- Quote the owner's words where you have them. Label an agent's own proposal as a proposal.
+- Never renumber or delete a row. To change a decision, add a new row that names the one it replaces.
+- An entry marked **Open** has not been decided; do not act as if it had.
+
+Entries D1–D8 come from the original dashboard work; their wording is summarized (see `docs/MISSING_CONTEXT.md`).
+
+## Orca migration (2026-12-28)
+
+| # | Decision | Why / owner's words |
+|---|---|---|
+| D28 | Finance topics get **no separate, switch-off group** in the impromptu mode; Claude's proposal in D26 is rejected. **Open:** whether finance stays as one of the four topic lists approved in D26 or its topics are mixed into the other three. | Owner: "金融题不单独成组". |
+| D27 | Six knowledge files (`README.md`, `PROJECT_CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`, `TASKS.md`, `DECISIONS.md`) are the project's persistent memory. `AGENTS.md` holds the rules for reading and updating them; each fact lives in one file; no credentials or sensitive personal information in them. The owner's name was taken out of these files (it remains in `LICENSE`). | Owner asked for a persistent knowledge system built from existing materials, concise, without duplication or invented information, and excluding credentials and sensitive personal or customer information. |
+| D26 | Impromptu speaking length: **60 seconds or 2 minutes** (user picks). Topic bank in **four groups**: finance and markets, workplace situations, behavioral, opinions and warm-ups. Draft of 40 topics in `content/impromptu-topics-draft.md`; individual topics still to be reviewed by the owner. | Owner: "60秒或2分钟,上面的四类方向可以". Claude's own proposals, not yet confirmed: finance topics as a group users can switch off; the owner's credit-specific questions from `legacy/` stay in her private question bank. |
+| D25 | Details for the new modes. **Impromptu:** 20 seconds of preparation; topics from workplace situations, finance situations and behavioral questions; owner asked Claude to recommend a topic bank (draft pending her approval). **Mock interview:** follow-up questions based on her answer, at most two. **Avatar interviewer** may be added (no longer a non-goal). **Timing:** build these after the back end, not on "Copy prompt". Roadmap slot moved from v1.2 to v2.1. | Owner: "虚拟形象面试官可以加进去"; "即兴演讲的准备时间是20秒"; topics "在金融场景下,或者在工作场景下一些 behavior 的"; "模拟面试可以根据我的回答追问,但是限制在两个以内"; "现在的 copy prompt 方式我不满意,我希望等后端做好之后再上". Speaking length settled in D26. Not decided: what happens to Copy prompt in the existing app (owner asked Claude to recommend; see `TASKS.md`). |
+| D24 | **Impromptu speaking** and **mock interviews** go on the roadmap (first as v1.2; moved to v2.1 by D25). Moves "mock interviewer follow-up questions" out of "Later, only if users ask". | Owner: "把即兴演讲和模拟面试记入路线图". She describes Well Said as covering spoken English, mock interviews, impromptu speaking, communication skills and personalized feedback. |
 
 ## Standalone website (2026-12-28)
 
@@ -41,3 +60,4 @@ Newest first. "Owner" is Irene Juan Li. Earlier entries come from the original d
 - Do not overclaim: say what was and was not tested.
 - Personal paragraph in README must be in the owner's own words (current text is a draft).
 - LICENSE is MIT under the owner's name; she may remove it if she does not want open source.
+- Agents do not modify, delete, install, commit or publish without the owner's approval; commits and pushes are asked for each time.
