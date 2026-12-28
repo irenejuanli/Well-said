@@ -245,7 +245,7 @@ function load() {
   try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && typeof x === 'object') return { ...DEF, ...x, settings: { ...DEF.settings, ...(x.settings || {}) } }; } catch (_) {}
   return JSON.parse(JSON.stringify(DEF));
 }
-function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { toast('Could not save: browser storage is full or blocked.'); } }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (_) { toast('Could not save: browser storage is full or blocked.'); return false; } }
 const set = D.settings;
 
 /* ---------- helpers ---------- */
@@ -494,13 +494,89 @@ function openSettings() {
   d.showModal();
 }
 function exportData() {
-  const copy = { ...D, settings: { ...D.settings, apiKey: '' } };
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' })), download: 'well-said-backup-' + today() + '.json' });
-  document.body.append(a); a.click(); a.remove();
+  try {
+    const copy = { settings: { ...D.settings, apiKey: '' }, qbank: D.qbank, answers: D.answers, history: D.history };
+    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' })), download: 'well-said-backup-' + today() + '.json' });
+    document.body.append(a); a.click(); a.remove(); return true;
+  } catch (_) { toast('Could not start the backup download. Your data was not changed.'); return false; }
+}
+function isObject(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+function validBackup(x) {
+  if (!isObject(x) || !isObject(x.settings) || !Array.isArray(x.qbank) || !isObject(x.answers) || !Array.isArray(x.history)) return false;
+  const type = (k, t) => x.settings[k] == null || typeof x.settings[k] === t;
+  if (!type('apiKey', 'string') || !type('model', 'string') || !type('lang', 'string') || !type('profile', 'string') || !type('voice', 'string') || !type('rate', 'number') || !type('lim', 'number') || !type('mode', 'string') || !type('pause', 'boolean')) return false;
+  if (!x.qbank.every(q => isObject(q) && typeof q.q === 'string')) return false;
+  if (!Object.values(x.answers).every(a => isObject(a) && typeof a.text === 'string' && (a.chunked == null || typeof a.chunked === 'string') && (a.keys == null || (Array.isArray(a.keys) && a.keys.every(k => typeof k === 'string'))) && (a.ts == null || typeof a.ts === 'string'))) return false;
+  return x.history.every(row => isObject(row) && (row.ts == null || typeof row.ts === 'string') && typeof row.date === 'string' && typeof row.q === 'string' && typeof row.mode === 'string' && typeof row.secs === 'number' && typeof row.text === 'string' && typeof row.words === 'number' && (row.feedback == null || typeof row.feedback === 'string'));
+}
+function sameData(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const ak = Object.keys(a).sort(), bk = Object.keys(b).sort();
+  return ak.length === bk.length && ak.every((k, i) => k === bk[i] && sameData(a[k], b[k]));
+}
+function sameHistory(a, b) { return typeof a.ts === 'string' && typeof b.ts === 'string' ? a.ts === b.ts && a.q === b.q : sameData(a, b); }
+function uniqueQuestions(qbank) { const seen = new Set(); return qbank.filter(q => !seen.has(q.q) && seen.add(q.q)); }
+function uniqueHistory(rows, existing = []) {
+  const out = [];
+  rows.forEach(row => { if (!existing.some(old => sameHistory(old, row)) && !out.some(old => sameHistory(old, row))) out.push(row); });
+  return out;
+}
+function newestHistory(rows) {
+  return rows.map((row, i) => ({ row, i, time: typeof row.ts === 'string' && Number.isFinite(Date.parse(row.ts)) ? Date.parse(row.ts) : -Infinity }))
+    .sort((a, b) => b.time - a.time || a.i - b.i).slice(0, 200).map(x => x.row);
+}
+function mergedHistory(current, incoming) {
+  const additions = uniqueHistory(incoming, current), history = newestHistory(current.concat(additions));
+  return { history, added: history.filter(row => additions.some(a => sameHistory(a, row))).length, removed: current.filter(row => !history.some(next => sameHistory(next, row))).length, duplicates: incoming.length - additions.length };
+}
+function importSummary(x) {
+  const existingQs = new Set(D.qbank.map(q => q.q));
+  const incomingQs = new Set(); let questions = 0;
+  x.qbank.forEach(q => { if (!existingQs.has(q.q) && !incomingQs.has(q.q)) { incomingQs.add(q.q); questions++; } });
+  let answers = 0, conflicts = 0;
+  Object.entries(x.answers).forEach(([q, a]) => { if (!D.answers[q]) answers++; else if (!sameData(D.answers[q], a)) conflicts++; });
+  const h = mergedHistory(D.history, x.history);
+  return { questions, answers, history: h.added, removed: h.removed, conflicts, historyConflicts: h.duplicates };
+}
+function hasPracticeData() { return D.qbank.length || Object.keys(D.answers).length || D.history.length; }
+function importSettings(x) { const settings = { ...DEF.settings }; Object.keys(DEF.settings).forEach(k => { if (k !== 'apiKey' && x.settings[k] != null) settings[k] = x.settings[k]; }); settings.apiKey = D.settings.apiKey; return settings; }
+function restoreUntouchedSettings(x) { const settings = { ...D.settings }; Object.keys(DEF.settings).forEach(k => { if (k !== 'apiKey' && sameData(D.settings[k], DEF.settings[k]) && x.settings[k] != null) settings[k] = x.settings[k]; }); settings.apiKey = D.settings.apiKey; return settings; }
+function applyImport(x, replace) {
+  let next;
+  if (replace) next = { settings: importSettings(x), qbank: uniqueQuestions(x.qbank), answers: x.answers, history: newestHistory(uniqueHistory(x.history)) };
+  else {
+    const qbank = D.qbank.slice(); const questions = new Set(qbank.map(q => q.q));
+    x.qbank.forEach(q => { if (!questions.has(q.q)) { questions.add(q.q); qbank.push(q); } });
+    const answers = { ...D.answers };
+    Object.entries(x.answers).forEach(([q, a]) => { if (!answers[q]) answers[q] = a; });
+    next = { ...D, qbank, answers, history: mergedHistory(D.history, x.history).history, settings: hasPracticeData() ? { ...D.settings, apiKey: D.settings.apiKey } : restoreUntouchedSettings(x) };
+  }
+  const before = D; D = next;
+  if (!persist()) { D = before; return false; }
+  location.reload(); return true;
+}
+function showImportDialog(content, focus) { const d = $('#dlg'); d.replaceChildren(content); if (!d.open) d.showModal(); if (focus) focus.focus(); }
+function snapshotThenApply(x, replace, s) {
+  if (!exportData()) return;
+  const d = $('#dlg'); const action = replace ? 'Replace' : 'Merge';
+  const confirm = h('button', { class: 'btn pri', type: 'button', text: 'I saved the snapshot', onclick: () => { d.close(); applyImport(x, replace); } });
+  showImportDialog(h('form', { method: 'dialog' }, h('h2', { text: 'Save your backup first' }), h('p', { text: 'Your backup download has started. Confirm that the file was saved before ' + action + ' changes your data.' }), h('div', { class: 'row' }, confirm, h('button', { class: 'btn', type: 'button', text: 'Go back', onclick: () => showImportChoice(x, s) }))), confirm);
+}
+function showImportChoice(x, s = importSummary(x)) {
+  const d = $('#dlg'); const merge = h('button', { class: 'btn pri', type: 'button', text: 'Merge', onclick: () => s.removed ? snapshotThenApply(x, false, s) : (d.close(), applyImport(x, false)) });
+  const replace = h('button', { class: 'btn danger', type: 'button', text: 'Replace', onclick: () => snapshotThenApply(x, true, s) });
+  showImportDialog(h('form', { method: 'dialog' },
+    h('h2', { text: 'Import data' }),
+    h('p', { text: 'This backup would add ' + s.questions + ' question' + (s.questions === 1 ? '' : 's') + ', ' + s.answers + ' model answer' + (s.answers === 1 ? '' : 's') + ', and ' + s.history + ' history entr' + (s.history === 1 ? 'y' : 'ies') + '.' }),
+    h('p', { class: 'note', text: s.conflicts + ' model answer conflict' + (s.conflicts === 1 ? '' : 's') + ' and ' + s.historyConflicts + ' duplicate history entr' + (s.historyConflicts === 1 ? 'y' : 'ies') + ' were found.' }),
+    s.removed ? h('p', { class: 'note', text: 'Merge would remove ' + s.removed + ' older stored history entr' + (s.removed === 1 ? 'y' : 'ies') + ' to keep the newest 200, so it will also require a saved snapshot.' }) : null,
+    h('p', { class: 'note', text: 'Merge keeps your current settings and model answers when they conflict; identical questions and history entries are not duplicated. Replace downloads a backup first, then replaces questions, model answers, history, and settings: model, feedback language, profile, voice, speed, time limit and mode. Your API key is always kept in this browser.' }),
+    h('div', { class: 'row' }, merge, replace, h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => d.close() }))), merge);
 }
 function importData(f) {
   if (!f) return; const r = new FileReader();
-  r.onload = () => { try { const x = JSON.parse(r.result); if (!x || typeof x !== 'object' || !x.settings) throw 0; const k = set.apiKey; D = { ...DEF, ...x, settings: { ...DEF.settings, ...x.settings, apiKey: k } }; persist(); location.reload(); } catch (_) { toast('That file is not a Well Said backup.'); } };
+  r.onload = () => { let x; try { x = JSON.parse(r.result); if (!validBackup(x)) throw 0; } catch (_) { toast('That file is not a valid Well Said backup. Nothing was changed.'); return; } if (hasPracticeData()) showImportChoice(x); else applyImport(x, false); };
   r.readAsText(f);
 }
 

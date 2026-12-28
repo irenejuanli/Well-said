@@ -57,7 +57,7 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | D1 | Everything in `localStorage` under key `answerFirst.v1` (keep this key: existing users' data depends on it). | ✅ |
 | D2 | History of the last 200 answers with mode tag; delete single entries; save a rewrite from history. | ✅ |
 | D3 | Notice in History: data lives in this browser only, with "Export backup". | ✅ |
-| D4 | Export and import a JSON backup (key excluded); delete all data. | ✅ |
+| D4 | Export and import a JSON backup (key excluded): preview a Merge or Replace choice; Replace saves a backup first, and Merge does too if the 200-entry cap would remove stored history. Delete all data. | ✅ |
 | D5 | Accounts and sync across devices. | ⬜ deferred (see `DECISIONS.md`) |
 
 ## 6. Design
