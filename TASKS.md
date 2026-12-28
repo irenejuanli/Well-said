@@ -4,12 +4,11 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Waiting for the owner's decision
 
-- [ ] [Owner] Try branch `task/ui-fixes-and-punctuation` in Chrome with a real microphone (dictation adds no punctuation; chunk-start ordinary-word capitals are normalized, new card order), then say whether to commit and merge it (D31).
-- [ ] [Owner] Natural voice and one-click feedback both need the back end (D29). Say whether to start it now; it needs her Cloudflare account, an Anthropic API key with a spending cap, and for voices a text-to-speech provider account.
+- [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback: back end in progress (D33). Deployment waits for her approval.
 
 - [ ] [Owner] Point Orca at `well-said/` (not the parent `Well-Said/`) so `AGENTS.md` and `CLAUDE.md` load.
 - [ ] [Owner] Before the repo goes public, decide: keep `legacy/` (its questions are specific to the owner), the three claude.ai links in `docs/`, the name in `LICENSE`, and which email appears on commits.
-- [ ] [Owner] Review the 40 draft topics in `content/impromptu-topics-draft.md` (groups and 60 s / 2 min length already approved, D26); say whether finance topics keep their own list or are mixed into the other three (D28: no switch-off group).
+- [ ] [Owner] The 40 impromptu topics are approved (D35). Still open: whether finance topics keep their own list or are mixed into the other three (D28).
 - [ ] [Owner] Confirm Claude's proposal on "Copy prompt" (owner asked for one, 2026-12-28): leave it unchanged now; bring back-end steps 1–3 forward to right after the v1.0 launch; once `/feedback` works, "Get feedback" uses it by default and Copy prompt shows only as a fallback when the Worker is down or the daily limit is reached.
 - [ ] [Owner] Settings "About you" placeholder text ships publicly. Keep it or replace with a neutral example.
 - [ ] [Owner] Pick a layout direction from the design canvas (open decision D13).
@@ -34,7 +33,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Any] Clear the shadowing gap timer on Stop (`pause()` in `play()`).
 - [ ] [Any] Accessibility pass: contrast of muted text on the watercolor background, focus order in dialogs, `aria-live` for the countdown.
 - [ ] [Any] Refresh `design/screenshots/` (older than the current footer and labels); fix "about 1 words" in `prompts/feedback-prompt.md`.
-- [ ] [Any] Back end steps 1–3 (`docs/BACKEND_PLAN.md`).
+- [ ] [Any] Back end steps 1–3 (`docs/BACKEND_PLAN.md`). **In progress** on branch `task/backend-feedback`: Cloudflare Worker in `worker/`, mock replies only, no paid API calls and no deployment until the owner approves (D33). Budget D32, pilot model D34.
 - [ ] [Any] With the back end: punctuate the dictated transcript with the model, keeping every word (same `plain()` check as auto pauses).
 - [ ] [Any] After the back end: impromptu speaking, mock interview, avatar interviewer (PRD P8–P10, `ROADMAP.md` v2.1). Requirements still to be written with the owner.
 
@@ -54,5 +53,5 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - 2026-12-28 [Claude] Node installed; smoke test passes; `dist/` and `content/` regenerate with no differences.
 - 2026-12-28 [Owner] Impromptu speaking, mock interview and avatar interviewer added to the roadmap (D24–D26).
 - 2026-12-28 [Claude] Knowledge files reorganized with rules for agents (D27).
-- 2026-12-28 [Claude] On branch `task/ui-fixes-and-punctuation`, uncommitted: Start moved up, toast moved, phone Settings button, dictation joins chunks without app-added punctuation (ordinary chunk-start capital normalization; meaning-based punctuation needs the back end), default model id `claude-sonnet-5-6` (old default migrated). Smoke test extended; real microphone not tested.
-- 2026-12-28 [Codex] Safe import completed on `task/import-merge` (reviewed, not merged): validates backups, previews additions and conflicts, merges safely or snapshots before data is removed.
+- 2026-12-28 [Claude] Interface fixes and dictation, merged into `main`: Start moved up, toast moved, phone Settings button, dictation joins chunks without app-added punctuation (ordinary chunk-start capital normalization; meaning-based punctuation waits for the back end, D31), default model id `claude-sonnet-5-6` (old default migrated). Smoke test extended.
+- 2026-12-28 [Codex] Safe import, reviewed and merged into `main`: validates backups, previews additions and conflicts, merges safely (stored model answer wins) or offers a snapshot before data is removed (D36).
