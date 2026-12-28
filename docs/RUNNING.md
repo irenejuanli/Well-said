@@ -21,7 +21,7 @@ cd tests/e2e && npm install && npx playwright install chromium
 npm test
 ```
 
-Requirements: Python 3.8+, Node 18+. The smoke test mocks voices and types the answer, so it needs no microphone or network (Google Fonts may fail to load offline; that is fine).
+Requirements: Python 3.8+, Node 18+. On the owner's Mac, Node was installed with Homebrew on 2026-12-28 (`brew install node`); the smoke test passed there the same day. The smoke test mocks voices and types the answer, so it needs no microphone or network (Google Fonts may fail to load offline; that is fine).
 
 ## Better voices on a Mac
 

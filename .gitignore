@@ -6,3 +6,11 @@ tests/e2e/screenshots/
 .DS_Store
 .env
 .env.*
+
+# exported backups from the app (personal practice data)
+well-said-backup-*.json
+# back-end local secrets and build state (Cloudflare Worker)
+.dev.vars
+.wrangler/
+# agent and editor local settings
+.claude/settings.local.json

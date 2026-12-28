@@ -45,3 +45,17 @@ Read `PROJECT_CONTEXT.md` first, then `DECISIONS.md` before changing behavior or
 ## Back-end work
 
 Follow `docs/BACKEND_PLAN.md`. The back end lives in its own folder (e.g. `worker/`), keeps keys in platform secrets, accepts only question + transcript (never a free-form prompt), and enforces per-IP limits. The front end must keep working without it ("Copy prompt" path).
+
+## Claude and Codex working together
+
+The git root is this folder (`well-said/`). Open this folder, not its parent, so these instructions load.
+
+| Who | Does |
+|---|---|
+| Owner (Irene) | Product and design decisions, real-device testing, anything published (GitHub, Pages, keys, accounts). |
+| Claude | Records decisions, prompts and coaching content, plans before a change, explains steps to the owner in Chinese, reviews Codex's changes. |
+| Codex | Well-scoped implementation: one bug, one button, one test case, one back-end step. Claude's changes are reviewed by Codex in turn. |
+
+- One task at a time, one branch per task (`task/<short-name>`). Claim it in `TASKS.md` before starting and tick it off when done.
+- Every change: edit `src/` only, rebuild `dist/`, run the smoke test, say what was and was not tested.
+- Neither agent commits to `main`, pushes, or publishes without the owner's say-so. Neither touches `data/private/`.
