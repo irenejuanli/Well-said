@@ -50,6 +50,106 @@ const voices = await page.$$eval('select[aria-label=Voice] option', (o) => o.map
 if (voices.some((v) => /Albert|Bad News|Fred/.test(v))) fail('novelty voices not filtered: ' + voices);
 if (!/Ava \(Premium\)/.test(voices[0] || '')) fail('best voice not first: ' + voices[0]);
 
+const backup = (extra = {}) => ({
+  settings: { apiKey: 'do-not-import', model: 'claude-sonnet-5-5', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true },
+  qbank: [], answers: {}, history: [], ...extra
+});
+async function chooseImport(data, raw = false) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Import data', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(raw ? data : JSON.stringify(data)) });
+}
+const beforeMerge = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+const existingQuestion = Object.keys(beforeMerge.answers)[0];
+const importedHistory = { ts: '2026-12-27T12:00:00.000Z', date: '2026-12-27', q: 'Imported question', mode: 'acq', secs: 12, text: 'An imported practice answer.', words: 4 };
+const mergeBackup = backup({
+  qbank: [{ q: 'Imported question' }, { q: 'Imported question' }],
+  answers: { 'Imported question': { text: 'Imported model answer.', ts: '2026-12-27T12:00:00.000Z' }, [existingQuestion]: { text: 'Conflicting imported answer.', ts: '2026-12-27T12:00:00.000Z' } },
+  history: [importedHistory, importedHistory, { ...beforeMerge.history[0], text: 'Older copy with the same timestamp.' }]
+});
+await chooseImport(mergeBackup);
+await page.getByRole('button', { name: 'Merge', exact: true }).waitFor();
+await page.screenshot({ path: path.join(shots, 'import-dialog.png'), fullPage: true });
+await page.getByRole('button', { name: 'Merge', exact: true }).click();
+await page.waitForLoadState('load');
+const afterMerge = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+if (!afterMerge.answers[existingQuestion] || afterMerge.answers[existingQuestion].text !== beforeMerge.answers[existingQuestion].text) fail('merge did not keep existing model answer');
+if (!afterMerge.answers['Imported question'] || !afterMerge.history.some((x) => x.q === 'Imported question')) fail('merge did not add imported practice');
+if (!afterMerge.history.some((x) => x.q === beforeMerge.history[0].q)) fail('merge did not keep existing history');
+if (afterMerge.qbank.filter((x) => x.q === 'Imported question').length !== 1 || afterMerge.history.filter((x) => x.q === 'Imported question').length !== 1) fail('merge kept duplicates from the backup');
+if (afterMerge.history.find((x) => x.ts === beforeMerge.history[0].ts).text !== beforeMerge.history[0].text) fail('merge did not keep the stored same-timestamp entry');
+if (afterMerge.settings.apiKey !== beforeMerge.settings.apiKey) fail('merge did not keep API key');
+
+const replaceBackup = backup({ qbank: [{ q: 'Replacement question' }], answers: { 'Replacement question': { text: 'Replacement model answer.', ts: '2026-12-28T12:00:00.000Z' } } });
+await chooseImport(replaceBackup);
+await page.getByRole('button', { name: 'Replace', exact: true }).waitFor();
+const [snapshot] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Replace', exact: true }).click()]);
+if (!/^well-said-backup-/.test(snapshot.suggestedFilename())) fail('replace did not download a snapshot');
+const snapshotPath = path.join(shots, 'replace-snapshot.json'); await snapshot.saveAs(snapshotPath);
+const snapshotData = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+if (snapshotData.settings.apiKey || !snapshotData.answers[existingQuestion]) fail('replace snapshot did not contain pre-import data with an empty key');
+await page.getByRole('button', { name: 'I saved the snapshot', exact: true }).click();
+await page.waitForLoadState('load');
+const afterReplace = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+if (!afterReplace.answers['Replacement question'] || afterReplace.answers[existingQuestion]) fail('replace did not overwrite data');
+if (afterReplace.settings.apiKey !== beforeMerge.settings.apiKey) fail('replace did not keep API key');
+
+for (const bad of ['{not json', JSON.stringify({ settings: {} }), JSON.stringify(backup({ settings: [] })), JSON.stringify(backup({ answers: [] })), JSON.stringify(backup({ history: {} }))]) {
+  const beforeBadImport = await page.evaluate(() => localStorage.getItem('answerFirst.v1'));
+  await page.locator('#toast').evaluate((el) => { el.textContent = ''; el.classList.remove('show'); });
+  await chooseImport(bad, true);
+  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Nothing was changed'));
+  if ((await page.evaluate(() => localStorage.getItem('answerFirst.v1'))) !== beforeBadImport) fail('malformed backup changed stored data');
+  if (await page.getByRole('button', { name: 'Merge', exact: true }).count()) fail('malformed backup opened an import dialog');
+  await page.locator('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+}
+
+const capState = backup({ history: Array.from({ length: 200 }, (_, i) => ({ ts: new Date(Date.UTC(2026, 0, 1) + (1000 - i) * 60000).toISOString(), date: '2026-01-01', q: 'Stored ' + i, mode: 'acq', secs: 1, text: 'stored', words: 1 })) });
+await page.evaluate((data) => { localStorage.setItem('answerFirst.v1', JSON.stringify(data)); location.reload(); }, capState);
+await page.waitForLoadState('load');
+const capBackup = backup({ history: Array.from({ length: 50 }, (_, i) => ({ ts: new Date(Date.UTC(2026, 0, 1) + (2000 + i) * 60000).toISOString(), date: '2026-01-02', q: 'New ' + i, mode: 'acq', secs: 1, text: 'new', words: 1 })) });
+await chooseImport(capBackup); await page.getByRole('button', { name: 'Merge', exact: true }).waitFor();
+const capText = await page.locator('#dlg').innerText();
+if (!capText.includes('50 history entries') || !capText.includes('remove 50 older stored history entries')) fail('cap preview did not show real additions and removals: ' + capText);
+const [mergeSnapshot] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Merge', exact: true }).click()]);
+if (!mergeSnapshot) fail('capped merge did not snapshot first');
+await page.getByRole('button', { name: 'I saved the snapshot', exact: true }).click(); await page.waitForLoadState('load');
+const capped = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+if (capped.history.length !== 200 || capped.history.filter((x) => x.q.startsWith('New ')).length !== 50) fail('history cap did not keep the 200 newest entries');
+
+await chooseImport(backup({ qbank: [{ q: 'Should not import' }] })); await page.getByRole('button', { name: 'Replace', exact: true }).waitFor();
+await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('blocked'); }; });
+const beforeFailedSnapshot = await page.evaluate(() => localStorage.getItem('answerFirst.v1'));
+await page.getByRole('button', { name: 'Replace', exact: true }).click();
+await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Could not start'));
+if ((await page.evaluate(() => localStorage.getItem('answerFirst.v1'))) !== beforeFailedSnapshot || !(await page.locator('#dlg').evaluate((d) => d.open))) fail('failed snapshot changed data or closed the dialog');
+await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+const fresh = { settings: { apiKey: '', model: 'claude-sonnet-5-5', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
+const restoreSettings = { apiKey: 'do-not-import', model: 'restored-model', lang: 'zh', profile: 'restored profile', voice: 'Restored voice', rate: 1.2, lim: 180, mode: 'pro', pause: false };
+const oldFormat = { settings: restoreSettings, qbank: [{ q: 'Old backup question' }], answers: { 'Old backup question': { text: 'Old backup answer.' } }, history: [{ date: '2026-12-26', q: 'Old backup question', mode: 'acq', secs: 20, text: 'Old practice answer.', words: 3 }] };
+await page.evaluate((data) => { localStorage.setItem('answerFirst.v1', JSON.stringify(data)); location.reload(); }, fresh);
+await page.waitForLoadState('load');
+await chooseImport(oldFormat);
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('answerFirst.v1')).answers['Old backup question']);
+const afterOldImport = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+if (!afterOldImport.answers['Old backup question'] || afterOldImport.settings.apiKey || afterOldImport.settings.model !== 'restored-model' || afterOldImport.settings.lang !== 'zh' || afterOldImport.settings.profile !== 'restored profile' || afterOldImport.settings.voice !== 'Restored voice' || afterOldImport.settings.rate !== 1.2 || afterOldImport.settings.lim !== 180 || afterOldImport.settings.mode !== 'pro' || afterOldImport.settings.pause !== false) fail('fresh-browser import did not restore untouched settings');
+
+const changedSettings = { settings: { apiKey: 'keep-this-key', model: 'keep-model', lang: 'zh', profile: 'keep-profile', voice: 'keep-voice', rate: 1.1, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
+const partialRestore = backup({ settings: { ...restoreSettings, lim: 120, mode: 'star', pause: false }, qbank: [{ q: 'Settings-only question' }] });
+await page.evaluate((data) => { localStorage.setItem('answerFirst.v1', JSON.stringify(data)); location.reload(); }, changedSettings);
+await page.waitForLoadState('load'); await chooseImport(partialRestore);
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('answerFirst.v1')).qbank.some((q) => q.q === 'Settings-only question'));
+const afterSettingsOnly = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+if (afterSettingsOnly.settings.apiKey !== 'keep-this-key' || afterSettingsOnly.settings.model !== 'keep-model' || afterSettingsOnly.settings.lang !== 'zh' || afterSettingsOnly.settings.profile !== 'keep-profile' || afterSettingsOnly.settings.voice !== 'keep-voice' || afterSettingsOnly.settings.rate !== 1.1 || afterSettingsOnly.settings.lim !== 120 || afterSettingsOnly.settings.mode !== 'star' || afterSettingsOnly.settings.pause !== false) fail('settings-only import did not keep changed fields and restore untouched fields');
+
+const minimalOld = { settings: { model: 'old-model' }, qbank: [{ q: 'Minimal old question' }], answers: { 'Minimal old question': { text: 'Minimal old answer.' } }, history: [{ date: '2026-12-25', q: 'Minimal old question', mode: 'acq', secs: 10, text: 'Old entry.', words: 2 }] };
+await page.evaluate((data) => { localStorage.setItem('answerFirst.v1', JSON.stringify(data)); location.reload(); }, fresh);
+await page.waitForLoadState('load'); await chooseImport(minimalOld);
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('answerFirst.v1')).answers['Minimal old question']);
+const afterMinimalOld = await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')));
+if (afterMinimalOld.settings.model !== 'old-model' || afterMinimalOld.history[0].ts) fail('minimal old-format backup did not import safely');
+
 await page.screenshot({ path: path.join(shots, 'after-run.png'), fullPage: true });
 if (errors.length) fail('page errors: ' + errors.join(' | '));
 

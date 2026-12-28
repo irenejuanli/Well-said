@@ -22,13 +22,12 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] Rewrite README's first-person paragraph in her own words.
 - [ ] Create GitHub repo `well-said` (public), upload `dist/index.html` as `index.html`, plus `README.md` and `LICENSE`; enable Pages (main, root). Steps: `docs/DEPLOY_GITHUB_PAGES.md`.
 - [ ] Replace `<your-username>` in README with the GitHub username.
-- [ ] Import `data/private/my-practice-backup.json` in the deployed app (Settings › Import data). Export a backup first: import overwrites existing data (see Engineering).
+- [ ] Import `data/private/my-practice-backup.json` in the deployed app (Settings › Import data). Review the Merge or Replace preview; Replace saves a backup first, and Merge may do so when the history cap removes entries.
 - [ ] Share with 3–5 classmates and note what confuses them.
 - [ ] Create a Cloudflare account when ready to start the back end.
 
 ## Engineering
 
-- [ ] [Any] Import replaces everything: `importData()` overwrites question bank, model answers and history. Merge instead, or warn before overwriting.
 - [ ] [Any] Add "Shadow the rewrite" button under feedback (offered to owner, not yet confirmed).
 - [ ] [Any] Mobile layout check on a real phone; Safari behavior when `SpeechRecognition` is missing.
 - [ ] [Any] Guard against Chrome `speechSynthesis` stopping on long utterances (split long sentences).
@@ -56,3 +55,4 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - 2026-12-28 [Owner] Impromptu speaking, mock interview and avatar interviewer added to the roadmap (D24–D26).
 - 2026-12-28 [Claude] Knowledge files reorganized with rules for agents (D27).
 - 2026-12-28 [Claude] On branch `task/ui-fixes-and-punctuation`, uncommitted: Start moved up, toast moved, phone Settings button, dictation joins chunks without app-added punctuation (ordinary chunk-start capital normalization; meaning-based punctuation needs the back end), default model id `claude-sonnet-5-6` (old default migrated). Smoke test extended; real microphone not tested.
+- 2026-12-28 [Codex] Safe import completed on `task/import-merge` (reviewed, not merged): validates backups, previews additions and conflicts, merges safely or snapshots before data is removed.
