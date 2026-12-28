@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scorecard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7cc4ff}a:hover{color:#b3dcff}
+</style>
+</helmet>
+<div style="width: 1200px; height: 860px; box-sizing: border-box; background: #14161b; color: #eef0f4; font-family: Geist, system-ui, sans-serif; display: flex; flex-direction: column; padding: 32px 40px; gap: 26px">
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+    <div>
+      <p style="margin: 0 0 6px; font-size: 14px; color: #a3a9b6">Answer First · ACQ · answer 12 this week</p>
+      <h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -0.02em">You led with the answer in 2.1 seconds</h1>
+    </div>
+    <div style="display: flex; gap: 10px">
+      <a href="#" style="text-decoration: none; font-weight: 600; font-size: 15px; background: #ff6b5a; color: #1b0d0b; border-radius: 10px; padding: 13px 18px; min-height: 46px; box-sizing: border-box">Next question</a>
+      <a href="#" style="text-decoration: none; font-weight: 500; font-size: 15px; background: #222630; color: #eef0f4; border-radius: 10px; padding: 13px 18px; min-height: 46px; box-sizing: border-box">See feedback</a>
+    </div>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+    <div style="background: #1d2028; border-radius: 14px; padding: 18px">
+      <p style="margin: 0; font-size: 14px; color: #a3a9b6">First point at</p>
+      <p style="margin: 6px 0 2px; font: 500 40px/1 'Geist Mono', monospace">2.1s</p>
+      <p style="margin: 0; font-size: 14px; color: #7cc4ff">from 9.4s on day 1</p>
+    </div>
+    <div style="background: #1d2028; border-radius: 14px; padding: 18px">
+      <p style="margin: 0; font-size: 14px; color: #a3a9b6">Fillers</p>
+      <p style="margin: 6px 0 2px; font: 500 40px/1 'Geist Mono', monospace">3</p>
+      <p style="margin: 0; font-size: 14px; color: #7cc4ff">your average was 7</p>
+    </div>
+    <div style="background: #1d2028; border-radius: 14px; padding: 18px">
+      <p style="margin: 0; font-size: 14px; color: #a3a9b6">Pace</p>
+      <p style="margin: 6px 0 2px; font: 500 40px/1 'Geist Mono', monospace">148</p>
+      <p style="margin: 0; font-size: 14px; color: #a3a9b6">words a minute, in range</p>
+    </div>
+    <div style="background: #ff6b5a; color: #1b0d0b; border-radius: 14px; padding: 18px">
+      <p style="margin: 0; font-size: 14px">Practice streak</p>
+      <p style="margin: 6px 0 2px; font: 500 40px/1 'Geist Mono', monospace">9 days</p>
+      <p style="margin: 0; font-size: 14px">longest so far</p>
+    </div>
+  </div>
+  <div style="display: flex; gap: 14px; flex: 1; min-height: 0">
+    <section style="flex: 1; min-width: 0; background: #1d2028; border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600">Fillers per answer, last 10 answers</h2>
+      <div style="flex: 1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; align-items: end; border-bottom: 1px solid #343946; padding-bottom: 6px">
+        <div style="height: 92%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 84%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 100%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 70%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 62%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 66%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 48%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 40%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 44%; background: #3a4150; border-radius: 6px 6px 0 0"></div>
+        <div style="height: 30%; background: #7cc4ff; border-radius: 6px 6px 0 0"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 13px; color: #a3a9b6"><span>Dec 17</span><span>Today: 3</span></div>
+    </section>
+    <section style="width: 380px; flex: none; background: #1d2028; border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 600">This answer, move by move</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+        <div style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #2c313c"><span>A · Answer first</span><span style="color: #7cc4ff; font-weight: 600">Yes</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #2c313c"><span>C · Context kept short</span><span style="color: #ffb4aa; font-weight: 600">Cut one story</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #2c313c"><span>Q · Closing check</span><span style="color: #a3a9b6">Skipped, fine</span></div>
+      </div>
+      <h2 style="margin: 8px 0 0; font-size: 16px; font-weight: 600">Most frequent</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px">
+        <span style="padding: 5px 11px; border-radius: 999px; background: #2c313c">I think ×2</span>
+        <span style="padding: 5px 11px; border-radius: 999px; background: #2c313c">actually ×1</span>
+      </div>
+      <p style="margin: auto 0 0; font-size: 13px; color: #a3a9b6">Sample data for the mock-up.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

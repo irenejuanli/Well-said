@@ -1,0 +1,8 @@
+# personal practice data: never publish
+data/private/
+# local tooling
+node_modules/
+tests/e2e/screenshots/
+.DS_Store
+.env
+.env.*

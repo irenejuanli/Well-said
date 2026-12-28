@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guided coach</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#c2410c}a:hover{color:#9a3412}
+</style>
+</helmet>
+<div style="width: 1200px; height: 860px; box-sizing: border-box; background: #eef3fb; color: #0f1b2d; font-family: 'DM Sans', system-ui, sans-serif; display: flex; flex-direction: column; padding: 28px 40px; gap: 24px">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <span style="font-weight: 700; font-size: 22px">Answer First</span>
+    <ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; font-size: 14px">
+      <li style="display: flex; align-items: center; gap: 6px; color: #3d5a80"><span style="width: 24px; height: 24px; border-radius: 999px; background: #0f1b2d; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px">1</span>Pick</li>
+      <li style="width: 28px; height: 2px; background: #0f1b2d"></li>
+      <li style="display: flex; align-items: center; gap: 6px; color: #3d5a80"><span style="width: 24px; height: 24px; border-radius: 999px; background: #0f1b2d; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px">2</span>Pause</li>
+      <li style="width: 28px; height: 2px; background: #0f1b2d"></li>
+      <li style="display: flex; align-items: center; gap: 6px; color: #3d5a80"><span style="width: 24px; height: 24px; border-radius: 999px; background: #0f1b2d; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px">3</span>Speak</li>
+      <li style="width: 28px; height: 2px; background: #0f1b2d"></li>
+      <li style="display: flex; align-items: center; gap: 6px; font-weight: 700"><span style="width: 24px; height: 24px; border-radius: 999px; background: #ea580c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px">4</span>Review</li>
+      <li style="width: 28px; height: 2px; background: #b9c8dc"></li>
+      <li style="display: flex; align-items: center; gap: 6px; color: #6b7f99"><span style="width: 24px; height: 24px; border-radius: 999px; border: 2px solid #b9c8dc; display: flex; align-items: center; justify-content: center; font-size: 12px">5</span>Rehearse</li>
+    </ol>
+  </header>
+  <div style="display: flex; gap: 28px; flex: 1; min-height: 0">
+    <section style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <p style="margin: 0 0 4px; font-size: 14px; color: #3d5a80">PRO · Take a position · 60 seconds</p>
+        <h1 style="margin: 0; font-size: 34px; line-height: 1.12; letter-spacing: -0.015em">Your team can launch now with known gaps, or wait two months. What do you recommend?</h1>
+      </div>
+      <p style="margin: 0; font-size: 15px; color: #3d5a80">Your answer, sorted into the three moves:</p>
+      <div style="background: #fff; border-radius: 14px; padding: 16px 18px; display: flex; gap: 14px; border: 2px solid #f59e0b">
+        <span style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #fff3e0; color: #c2410c; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center">P</span>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <strong style="font-size: 15px">Position · partly there</strong>
+          <span style="font-size: 16px; line-height: 1.5">“I think maybe it depends, but probably we should wait.”</span>
+          <span style="font-size: 14px; color: #8a4a0c">Three softeners in one sentence. Try: “I recommend waiting two months.”</span>
+        </div>
+      </div>
+      <div style="background: #fff; border-radius: 14px; padding: 16px 18px; display: flex; gap: 14px; border: 2px solid #34a0a4">
+        <span style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #e0f4f4; color: #1d6f72; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center">R</span>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <strong style="font-size: 15px">Reason · specific</strong>
+          <span style="font-size: 16px; line-height: 1.5">“Two of the gaps hit onboarding, which is where our first ten customers decide to stay.”</span>
+        </div>
+      </div>
+      <div style="background: #fff; border-radius: 14px; padding: 16px 18px; display: flex; gap: 14px; border: 2px dashed #b9c8dc">
+        <span style="flex: none; width: 40px; height: 40px; border-radius: 10px; background: #eef3fb; color: #3d5a80; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center">O</span>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <strong style="font-size: 15px">Open · missing</strong>
+          <span style="font-size: 14px; color: #3d5a80">Add one line that invites challenge: “I’d like to hear if anyone sees a faster fix.”</span>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 14px">
+        <span style="font-weight: 700">Softeners found</span>
+        <span style="padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid #f5c48a">I think ×1</span>
+        <span style="padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid #f5c48a">maybe ×1</span>
+        <span style="padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid #f5c48a">it depends ×1</span>
+        <span style="padding: 5px 11px; border-radius: 999px; background: #fff; border: 1px solid #f5c48a">probably ×1</span>
+      </div>
+    </section>
+    <aside style="width: 340px; flex: none; display: flex; flex-direction: column; gap: 14px">
+      <div style="background: #0f1b2d; color: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px">Practice next</h2>
+        <p style="margin: 0; font-size: 18px; line-height: 1.45">Say your position in the first five words, with no “I think”.</p>
+      </div>
+      <div style="background: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px">Rewrite</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #24364f">I recommend waiting two months. Two of the gaps hit onboarding, which is where our first customers decide to stay. I’d like to hear if anyone sees a faster fix.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
+        <a href="#" style="text-decoration: none; font-weight: 700; font-size: 16px; background: #ea580c; color: #fff; border-radius: 12px; padding: 14px 18px; text-align: center; min-height: 48px; box-sizing: border-box">Rehearse the rewrite</a>
+        <a href="#" style="text-decoration: none; font-weight: 500; font-size: 16px; background: #fff; color: #0f1b2d; border: 1px solid #b9c8dc; border-radius: 12px; padding: 13px 18px; text-align: center; min-height: 48px; box-sizing: border-box">Try the question again</a>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

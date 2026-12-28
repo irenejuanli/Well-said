@@ -1,0 +1,66 @@
+# Well Said
+
+*A calm coach for clear, confident speaking.*
+
+A browser-based speaking coach for interviews, presentations and everyday workplace conversations. It trains three habits that make a speaker sound sure of their judgment: **pause before you speak, lead with the answer, and take a clear position.**
+
+> Draft, to be rewritten by the owner: I built it while preparing for finance interviews in a second language. I knew what I wanted to say, but under pressure I explained my reasoning before my conclusion and filled the silence with "I think" and "it depends". This tool makes those habits visible and gives me a structured way to fix them.
+
+**Live demo:** `https://<your-username>.github.io/well-said/`
+
+## What it does
+
+- **Six frameworks plus free practice**, each with steps, coach tips, an example, useful phrases and its own question set
+  - Interviews: **STAR** for behavioral questions; **Present–Past–Future** for "Tell me about yourself"; **ACQ** (Answer, Context, Question) for direct questions.
+  - Views and updates: **PRO** (Position, Reason, Open) for opinions; **SCQA** (Situation, Complication, Question, Answer) for analysis and recommendations; **What · So what · Now what** for updates and reacting to news.
+- **Pause training:** a 3-second countdown before recording.
+- **Live transcription and a timer** (60 seconds to 3 minutes).
+- **Instant checks:** your first sentence, filler words, and in PRO mode phrases that soften your position.
+- **AI feedback** organized by the framework, with a rewrite. No key needed ("Copy prompt" into Claude or ChatGPT), or add your own Anthropic key.
+- **Model answers:** save a rewrite, mark pauses with `/` and `//`, list key points, shadow phrase by phrase, or hide the text to rehearse from memory.
+- **History, export and import.** Everything stays in your browser.
+
+## How it differs
+
+Most AI speaking coaches score *how* you sound: pace, filler words, tone. Well Said focuses on *what you say first*, then closes the loop: rewrite, save as your model answer, mark pauses and rehearse it aloud. No account, local data, free and open source.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| `src/` | Source: `index.html`, `style.css`, `app.js` |
+| `dist/index.html` | Deployable single file (built from `src/`) |
+| `content/` | Frameworks and question banks (generated docs) |
+| `prompts/` | AI coaching prompts and output contract |
+| `design/` | Design explorations and screenshots |
+| `docs/` | Architecture, running, deployment, back-end plan, competitors, missing context |
+| `legacy/` | Original Claude-dashboard version (reference) |
+| `tests/e2e/` | Playwright smoke test |
+| `scripts/` | Build and content-export scripts |
+
+Project knowledge: `PROJECT_CONTEXT.md`, `PRODUCT_REQUIREMENTS.md`, `DECISIONS.md`, `ROADMAP.md`, `TASKS.md`. Agent instructions: `AGENTS.md`, `CLAUDE.md`.
+
+## Run
+
+Open `dist/index.html` in Chrome, or serve it: `cd dist && python3 -m http.server 8000`. Development and tests: `docs/RUNNING.md`. Deployment: `docs/DEPLOY_GITHUB_PAGES.md`.
+
+## Privacy
+
+No server. Answers, history and settings live in your browser's `localStorage`. An API key, if you add one, stays in your browser and is sent only to `api.anthropic.com`; exported backups leave it out.
+
+## Design
+
+Hand-painted watercolor look: a quiet sky-and-meadow background drawn with SVG filters, handwritten titles in Caveat and clear rounded body text in Nunito.
+
+## Credits
+
+- ACQ and PRO: Vinh Giang, ["You're Making These Communication Mistakes (Without Knowing)"](https://www.youtube.com/watch?v=aA3O-mczM_8).
+- SCQA: Barbara Minto, *The Pyramid Principle*.
+- What · So what · Now what: the reflective model of Rolfe, Freshwater and Jasper.
+- STAR and Present–Past–Future: widely used interview structures.
+
+Independent practice tool, not affiliated with any of these authors.
+
+## License
+
+MIT

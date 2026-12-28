@@ -1,0 +1,490 @@
+/* Well Said — a calm, browser-only speaking coach.
+   Everything (settings, API key, answers, history) is stored in localStorage. */
+'use strict';
+
+/* ---------- content ---------- */
+const QS = {
+  interview: [
+    'Tell me about yourself.',
+    'Why are you interested in this role?',
+    'Why are you making this career move?',
+    'Walk me through your resume.',
+    'Why should we hire you?',
+    'Tell me about a time you disagreed with your manager.',
+    'Tell me about a time you failed, and what you learned.',
+    'What is your greatest weakness?',
+    'Tell me about a project you are proud of.',
+    'Where do you see yourself in five years?',
+    'Why our company?'
+  ]
+};
+const GROUPS = [['Interviews', ['star', 'ppf', 'acq']], ['Views and updates', ['pro', 'scqa', 'wsn']]];
+const FW = {
+  star: {
+    name: 'STAR', label: 'STAR', lim: 120,
+    when: 'For behavioral questions: “Tell me about a time you…”.',
+    steps: [['S', 'Situation', 'One or two sentences: where, when, what was at stake.'], ['T', 'Task', 'Your responsibility or goal. Say “I”, not “we”.'], ['A', 'Action', 'Most of your time: two or three specific things you did, and why.'], ['R', 'Result', 'The outcome, with a number if you can, and what you learned.']],
+    ex: ['Q: Tell me about a time you disagreed with your manager.', 'S: Two weeks before we launched a client report, my manager wanted to add a new data source.', 'T: I owned the timeline and the accuracy of the numbers.', 'A: I tested the new source on one month of data, found a 5% mismatch, and proposed launching on time with the old source and adding the new one in the next release.', 'R: We launched on schedule with no errors, and the new source went in a month later. I learned to disagree with a plan, not with a person.'],
+    rule: 'Spend most of your time on Action. End on a Result.',
+    coach: ['Keep Situation and Task to about a fifth of your time; Action is the heart of the story.', 'Say “I”, not “we”: they are hiring you, not your team.', 'Quantify the result if you can: time saved, money, errors, people affected.', 'Choose a story with real tension or a choice, not just hard work.', 'Close with one line on what you learned or would do again.'],
+    phrases: ['A good example is when…', 'My job was to…', 'What I did was three things.', 'As a result…', 'What I took from it is…'],
+    pitfalls: 'a long Situation, “we” instead of “I”, vague actions, no measurable Result, no lesson',
+    first: 'Your first sentence (should set the scene briefly)',
+    pool: ['Tell me about a time you disagreed with your manager.', 'Tell me about a time you failed, and what you learned.', 'Tell me about a time you led without formal authority.', 'Tell me about a time you worked under a tight deadline.', 'Tell me about a decision you made with incomplete information.', 'Tell me about a time you changed someone’s mind.', 'Tell me about a mistake you made and how you fixed it.', 'Tell me about a time you worked with a difficult colleague.', 'Tell me about a time you went beyond your role.', 'Tell me about a time you received critical feedback.']
+  },
+  ppf: {
+    name: 'Present–Past–Future', label: 'Present–Past–Future', lim: 90,
+    when: 'For “Tell me about yourself” and “Walk me through your resume”.',
+    steps: [['1', 'Present', 'What you do now, and the strength that defines you.'], ['2', 'Past', 'Two or three experiences that built that strength. Pick, don’t list.'], ['3', 'Future', 'What you want next, and why this role fits.']],
+    ex: ['Q: Tell me about yourself.', 'Present: I’m a product analyst at a fintech company, where I turn customer data into product decisions.', 'Past: I started in consulting, where I learned to structure messy problems, then moved in-house to see decisions through.', 'Future: Now I want to lead a product area end to end, which is why this role on your payments team stands out to me.'],
+    rule: 'Tell a story with a direction, not a list of jobs.',
+    coach: ['Aim for 60 to 90 seconds.', 'Pick one thread that connects every step: a skill, or a question you keep chasing.', 'Choose two or three highlights; save the rest for follow-up questions.', 'End on why this role, so the conversation turns to the job.', 'Leave out personal details they did not ask for.'],
+    phrases: ['Today I…', 'The thread through my career is…', 'Before that, I…', 'What brings me here is…', 'That’s why this role…'],
+    pitfalls: 'reciting the resume in order, no connecting thread, too many details, no link to this role at the end',
+    first: 'Your first sentence (should say who you are now)',
+    pool: ['Tell me about yourself.', 'Walk me through your resume.', 'Why are you making this career move?', 'How would your colleagues describe you?', 'What should I know about you that is not on your resume?', 'Introduce yourself to a new team in one minute.']
+  },
+  acq: {
+    name: 'ACQ', label: 'ACQ · Answer first', lim: 60,
+    when: 'For direct questions: interviews, networking, “why” questions.',
+    steps: [['A', 'Answer', 'Give your conclusion in the first sentence.'], ['C', 'Context', 'Add only the background that supports it.'], ['Q', 'Question', 'Optionally check whether they want more detail.']],
+    ex: ['Q: Why did you leave your last job to pursue an MBA?', 'A: I wanted to move closer to decision-making.', 'C: My last role taught me how the business works, but I realized I missed owning the analysis and the call. The MBA is how I am making that shift.', 'Q: I’d be happy to share more about how I’m making that transition.'],
+    rule: 'Give the answer first. Earn the right to elaborate.',
+    coach: ['Say the answer in one sentence before any background.', 'Keep only the context that supports the answer; cut the rest.', 'In interviews you can skip Q, or use it as a short bridge.', 'If you need time, use a phrase below instead of thinking out loud.'],
+    phrases: ['Let me take a moment to organize my thoughts.', 'The short answer is…', 'My initial take is…', 'There are two things I’d highlight.'],
+    pitfalls: 'background before the answer, thinking out loud, context that does not support the answer',
+    first: 'Your first sentence (should be your answer)',
+    pool: QS.interview
+  },
+  pro: {
+    name: 'PRO', label: 'PRO · Take a position', lim: 60,
+    when: 'For sharing a view: decisions, disagreements, “what do you think?”.',
+    steps: [['P', 'Position', 'State where you stand. Avoid “it depends”.'], ['R', 'Reason', 'One or two specific reasons: numbers, mechanisms, risks.'], ['O', 'Open', 'Invite challenge without backing away from your view.']],
+    ex: ['Q: Should we do this deal?', 'P: I’d recommend passing on this deal for now.', 'R: The price doesn’t compensate us for the refinancing risk in year two.', 'O: I’d be interested to hear if anyone sees downside protection I may have missed.'],
+    rule: 'You can be assertive and open-minded at the same time.',
+    coach: ['Commit: “I recommend…” beats “I think maybe…”.', 'Use one or two strong reasons, not five weak ones.', 'Make reasons specific: a number, a mechanism or a risk.', 'Open the floor without taking your view back.', 'Watch the softeners: probably, might, it depends.'],
+    phrases: ['My view is…', 'I’d recommend…', 'The main reason is…', 'I’d like to hear if anyone sees it differently.'],
+    pitfalls: 'hedging or overly agreeable phrases (maybe, it depends, probably, that makes sense), generic reasons, retreating when inviting challenge',
+    first: 'Your first sentence (should be your position)',
+    pool: ['Should companies require employees to be in the office five days a week?', 'Will AI replace most entry-level analyst work in the next five years?', 'Should a startup prioritize growth or profitability right now?', 'Is an MBA still worth it today?', 'Your team can launch now with known gaps, or wait two months. What do you recommend?', 'A colleague’s proposal has a flaw your manager has not noticed. Do you raise it in the meeting?', 'A client asks for a 15% discount to sign this quarter. Do you agree?', 'Early in a career, is it better to join a large company or a startup?', 'Is remote work better or worse for productivity?', 'Should your company use AI to screen job applicants?']
+  },
+  scqa: {
+    name: 'SCQA', label: 'SCQA', lim: 90,
+    when: 'For analysis and recommendations: proposals, investment views, briefing leaders.',
+    steps: [['S', 'Situation', 'The stable context your listener already accepts.'], ['C', 'Complication', 'What changed, or what is at risk.'], ['Q', 'Question', 'The question this raises.'], ['A', 'Answer', 'Your recommendation, then its main support.']],
+    ex: ['Q: Should we keep our exposure to regional banks?', 'S: Regional banks have been a steady part of our credit portfolio for years.', 'C: Deposit costs have risen faster than loan yields, and office-loan losses are starting to show.', 'Q: So should we keep the full position?', 'A: I recommend cutting it by a third, starting with the banks most exposed to office loans, and keeping those with strong deposit franchises.'],
+    rule: 'Set it up in a few sentences, then land on a clear answer.',
+    coach: ['Keep Situation short: only what the listener already agrees with.', 'The Complication is the reason to listen; make it concrete.', 'You can say the Question out loud: “So the question is…”.', 'Your Answer should be a recommendation, not a summary.', 'For senior listeners, try Answer first, then Situation and Complication as support.'],
+    phrases: ['As you know…', 'What has changed is…', 'So the question is…', 'My recommendation is…'],
+    pitfalls: 'a long Situation, a vague Complication, an Answer that summarizes instead of recommending',
+    first: 'Your first sentence (should set the shared context)',
+    pool: ['Should we keep our exposure to regional banks?', 'Should our company move to a four-day work week?', 'Should we expand into a new market next year?', 'A key client is unhappy. What should we do?', 'Should we replace our reporting process with an AI tool?', 'Pitch an idea you believe in to a senior leader.', 'Our project is behind schedule. What do you recommend?']
+  },
+  wsn: {
+    name: 'What · So what · Now what', label: 'What · So what · Now what', lim: 60,
+    when: 'For updates and reacting to news: market events, project status, incidents.',
+    steps: [['1', 'What', 'The fact, in one or two sentences.'], ['2', 'So what', 'Why it matters, for whom, and how much.'], ['3', 'Now what', 'What you recommend or will do next.']],
+    ex: ['Q: The central bank just cut rates. What do you think?', 'What: The central bank cut rates by a quarter point, as expected, but signaled fewer cuts next year.', 'So what: Borrowing costs stay higher for longer, which hurts companies that must refinance in the next twelve months.', 'Now what: I would review the issuers in our portfolio with near-term maturities and trim the weakest.'],
+    rule: 'Facts, then meaning, then action. Never stop at the facts.',
+    coach: ['Keep “What” to the facts; save your opinion for the next step.', '“So what” is where your judgment shows: who is affected, and how much.', 'Always end with “Now what”: a recommendation, a next step or an owner.', 'If you are unsure, say what would change your view.'],
+    phrases: ['Here’s what happened…', 'Why it matters is…', 'What I’d do next is…', 'What would change my view is…'],
+    pitfalls: 'opinion mixed into the facts, no clear impact, ending without a next step',
+    first: 'Your first sentence (should state the fact)',
+    pool: ['The central bank just cut rates. What do you think?', 'A major client just announced layoffs. What does it mean for us?', 'Give me a one-minute update on your current project.', 'A competitor launched a cheaper product. How should we respond?', 'Oil prices jumped 10% this week. So what?', 'Our key metric dropped last month. Walk me through it.', 'A new regulation was announced in your industry. What should we do?']
+  }
+};
+const SOURCES = 'ACQ and PRO: Vinh Giang. SCQA: Barbara Minto, The Pyramid Principle. What · So what · Now what: Rolfe, Freshwater and Jasper’s reflective model. STAR and Present–Past–Future: widely used interview structures.';
+const PRINCIPLES = ['Pause before you speak.', 'Lead with your answer.', 'Share your judgment, not your entire thought process.', 'Have a point of view. Stay open to challenge.', 'Use your voice intentionally.'];
+const FILLERS = [['well', /(^|[.!?,]\s*)well\b/gi], ['I think', /\bI think\b/gi], ['maybe', /\bmaybe\b/gi], ['I guess', /\bI guess\b/gi], ['it depends', /\bit (really )?depends\b/gi], ['kind of', /\bkind of\b/gi], ['sort of', /\bsort of\b/gi], ['you know', /\byou know\b/gi], ['basically', /\bbasically\b/gi], ['actually', /\bactually\b/gi], ['um / uh', /\b(um+|uh+|erm)\b/gi], ['I mean', /\bI mean\b/gi]];
+const HEDGES = [['fine with either', /\bfine with (either|anything)\b/gi], ['open to anything', /\bopen to anything\b/gi], ['whatever works', /\bwhatever works\b/gi], ['that makes sense', /\bthat makes sense\b/gi], ['probably', /\bprobably\b/gi], ['might', /\bmight\b/gi], ['perhaps', /\bperhaps\b/gi], ['on the other hand', /\bon the other hand\b/gi]];
+const LIMITS = [[60, '60 sec'], [90, '90 sec'], [120, '2 min'], [180, '3 min']];
+
+/* ---------- storage ---------- */
+const KEY = 'answerFirst.v1';
+const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-5', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
+let D = load();
+function load() {
+  try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && typeof x === 'object') return { ...DEF, ...x, settings: { ...DEF.settings, ...(x.settings || {}) } }; } catch (_) {}
+  return JSON.parse(JSON.stringify(DEF));
+}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { toast('Could not save: browser storage is full or blocked.'); } }
+const set = D.settings;
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+function h(t, a, ...kids) {
+  const e = document.createElement(t);
+  if (a) for (const [k, v] of Object.entries(a)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(4)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+let toastT = 0;
+function toast(m, ms = 3500) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const limEn = s => s >= 120 ? (s / 60) + ' minutes' : s + ' seconds';
+const sents = t => (String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => /[A-Za-z]/.test(s));
+const count = (t, list) => list.map(([l, re]) => [l, (String(t || '').match(re) || []).length]).filter(x => x[1]);
+const plain = t => (String(t || '').replace(/\/+/g, ' ').toLowerCase().match(/[a-z0-9]+/g) || []).join(' ');
+const pool = m => FW[m] ? FW[m].pool : QS.interview;
+const myQs = () => D.qbank.map(x => x.q);
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* ---------- practice state ---------- */
+const st = { state: 'idle', topic: pool(set.mode)[0], custom: '', cur: '', curMode: set.mode, text: '', partial: '', t0: 0, secs: 0, lim: set.lim, timer: 0, thinkEnd: 0, mic: '', fb: '', fbState: '', hid: false };
+const topic = () => st.custom.trim() || st.topic;
+
+/* speech recognition (Web Speech API) */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function micStart() {
+  if (!SR) { st.mic = 'none'; return; }
+  try {
+    rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = e => {
+      let fin = '', mid = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else mid += r[0].transcript; }
+      if (fin.trim()) st.text = (st.text + ' ' + fin.trim()).trim();
+      st.partial = mid.trim(); live();
+    };
+    rec.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; st.mic = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'fail'; render(); };
+    rec.onend = () => { if (st.state === 'rec' && st.mic === 'on') { try { rec.start(); } catch (_) {} } };
+    rec.start(); st.mic = 'on';
+  } catch (_) { st.mic = 'fail'; }
+}
+function micStop() { const r = rec; rec = null; if (r) { r.onend = null; try { r.stop(); } catch (_) {} } }
+function live() {
+  const e = $('#live'); if (!e) return;
+  if (!st.text && !st.partial) { e.replaceChildren(h('i', { text: 'Start speaking. Your words will appear here…' })); return; }
+  e.replaceChildren(st.text, st.partial ? h('i', { text: (st.text ? ' ' : '') + st.partial }) : '');
+}
+
+function start() {
+  if (st.state === 'rec' || st.state === 'think') return;
+  st.cur = topic(); st.curMode = set.mode;
+  if (set.pause) {
+    st.state = 'think'; st.thinkEnd = Date.now() + 3000; clearInterval(st.timer);
+    st.timer = setInterval(() => { const left = Math.ceil((st.thinkEnd - Date.now()) / 1000); const e = $('#think'); if (e) e.textContent = String(Math.max(0, left)); if (left <= 0) { clearInterval(st.timer); go(); } }, 200);
+    render(); return;
+  }
+  go();
+}
+function go() {
+  Object.assign(st, { state: 'rec', text: '', partial: '', t0: Date.now(), secs: 0, lim: set.lim, fb: '', fbState: '', mic: '' });
+  micStart(); clearInterval(st.timer);
+  st.timer = setInterval(() => { const left = Math.max(0, st.lim - Math.floor((Date.now() - st.t0) / 1000)); const e = $('#left'); if (e) e.textContent = clock(left); if (left <= 0) stop(); }, 250);
+  render();
+}
+function stop() {
+  if (st.state !== 'rec') return;
+  clearInterval(st.timer); micStop();
+  const ta = $('#typed'); if (ta) st.text = ta.value;
+  if (st.partial) { st.text = (st.text + ' ' + st.partial).trim(); st.partial = ''; }
+  st.secs = Math.max(1, Math.min(st.lim, Math.round((Date.now() - st.t0) / 1000)));
+  st.state = 'done';
+  if (st.text.trim()) { D.history.unshift({ ts: new Date().toISOString(), date: today(), q: st.cur, mode: st.curMode, secs: st.secs, text: st.text.trim(), words: words(st.text) }); D.history = D.history.slice(0, 200); persist(); }
+  render();
+}
+function syncHistory() { const x = D.history[0]; if (x && x.q === st.cur && x.ts && Date.now() - Date.parse(x.ts) < 6 * 3600e3) { x.text = st.text.trim(); x.words = words(x.text); if (st.fb) x.feedback = st.fb; persist(); } }
+
+/* ---------- feedback prompt ---------- */
+function prompt(text) {
+  const zh = set.lang === 'zh', m = st.curMode, f = FW[m], max = Math.round(st.lim * 2.1);
+  const who = set.profile.trim() ? 'About the speaker: ' + set.profile.trim() + '\n' : 'The speaker is a professional, possibly a non-native English speaker, practicing for interviews and workplace conversations.\n';
+  const L = zh ? 'Simplified Chinese' : 'English';
+  const fw = f ? 'They are practicing the ' + f.name + ' framework: ' + f.steps.map(x => x[1] + ' (' + x[2] + ')').join(', then ') + '. They were told to pause, form a view, then speak, and not to think out loud.\n' : '';
+  const p1 = f ? '1. ' + f.name + ' check: one line per step (' + f.steps.map(x => x[1]).join(', ') + '). For each, quote the words that do that step, or say it is missing, then say yes, partly or no, and why.\n2. Coach notes: check for these common mistakes: ' + f.pitfalls + '. Also list filler words, hedges and self-corrections with counts. Say which matter most. If there are none, say so.\n'
+    : '1. Conclusion first: did the first sentence state the conclusion? Yes, partly or no, then one sentence why.\n2. Structure: two or three sentences on the structure and what was missing or unnecessary.\n';
+  const order = f ? ', following ' + f.steps.map(x => x[1]).join(', then ') + (m === 'pro' ? ', keeping their position unless they never took one, in which case take the position their reasons best support' : '') : ', conclusion first';
+  return 'You are an English speaking and executive-presence coach.\n' + who + fw +
+    'Below are the question and a speech-to-text transcript of a spoken answer of up to ' + limEn(st.lim) + '. The transcript may contain recognition errors and missing punctuation: ignore obvious transcription glitches.\n\n' +
+    'Question: ' + st.cur + '\nDuration: ' + st.secs + ' seconds, about ' + words(text) + ' words.\nTranscript:\n"""\n' + text + '\n"""\n\n' +
+    'Give feedback in ' + L + ', as plain text with no Markdown symbols, in exactly these five numbered parts' + (zh ? ' (keep the part titles in English)' : '') + ':\n' + p1 +
+    '3. Three fixes: three items, each as the original English phrase, an arrow, a more natural English phrasing, then a short reason. Focus on word choice, grammar and unnatural phrasing, not accent.\n' +
+    '4. Rewrite: an improved English version they could say in ' + limEn(st.lim) + ' (at most ' + max + ' words), written as one plain paragraph with no labels' + order + ', keeping their facts and inventing nothing.\n' +
+    '5. Practice next: one sentence.\nBe direct and specific. No generic praise.';
+}
+const rewriteOf = fb => { const m = String(fb || '').match(/(?:^|\n)\s*4\s*[.、．]\s*(?:Rewrite|改写版?)\s*[:：]?\s*([\s\S]*?)(?:\n\s*5\s*[.、．]|$)/i); return m ? m[1].trim() : ''; };
+
+async function claude(content, maxTokens) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': set.apiKey.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: set.model.trim() || DEF.settings.model, max_tokens: maxTokens || 1500, messages: [{ role: 'user', content }] })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+  return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
+}
+async function feedback() {
+  const text = st.text.trim(); if (!text) { toast('There is nothing to review yet.'); return; }
+  if (!set.apiKey.trim()) { openSettings(); toast('Add your Anthropic API key in Settings, or use “Copy prompt”.', 5000); return; }
+  st.fbState = 'run'; st.fb = ''; render();
+  try { st.fb = await claude(prompt(text), 1500); st.fbState = 'ok'; syncHistory(); }
+  catch (e) { st.fbState = 'err'; toast('Feedback failed: ' + e.message, 7000); }
+  render();
+}
+async function copyPrompt() {
+  const text = st.text.trim(); if (!text) { toast('There is nothing to review yet.'); return; }
+  try { await navigator.clipboard.writeText(prompt(text)); toast('Copied. Paste it into Claude or ChatGPT, then paste the reply back here if you want to keep it.', 6000); }
+  catch (_) { openEditor('Copy this prompt', [['p', 'Select all and copy', 'big']], { p: prompt(text) }, null); }
+}
+function pasteFeedback() {
+  openEditor('Paste the feedback you got', [['fb', 'Feedback', 'big']], { fb: st.fb }, v => { st.fb = v.fb.trim(); st.fbState = st.fb ? 'ok' : ''; syncHistory(); render(); });
+}
+
+/* ---------- model answers ---------- */
+const ans = q => D.answers[q];
+function editAnswer(q, text) {
+  const a = ans(q);
+  openEditor('Model answer · ' + q, [['text', 'Your model answer. Edit freely; this is what you will rehearse.', 'big']], { text: text != null ? text : (a && a.text) || '' }, v => {
+    if (!v.text.trim()) { toast('The answer is empty, so it was not saved.'); return; }
+    D.answers[q] = { ...(a || {}), text: v.text.trim(), ts: new Date().toISOString() }; if (a && a.chunked && plain(a.chunked) !== plain(v.text)) delete D.answers[q].chunked;
+    persist(); toast(a ? 'Model answer updated.' : 'Saved as your model answer.'); render();
+  }, a ? () => { delete D.answers[q]; persist(); render(); } : null);
+}
+function editChunks(q) {
+  const a = ans(q); if (!a) return;
+  openEditor('Pauses and key points', [['chunked', 'Mark pauses with / (short) and // (long). Only add marks; do not change words.', 'big'], ['keys', 'Key points, one per line', 'mid']], { chunked: a.chunked || a.text, keys: (a.keys || []).join('\n') }, v => {
+    if (v.chunked.trim() && plain(v.chunked) !== plain(a.text)) { toast('The words changed. To change words, edit the model answer first.', 6000); return false; }
+    a.chunked = v.chunked.trim() || undefined; a.keys = v.keys.split('\n').map(x => x.trim()).filter(Boolean); persist(); render();
+  });
+}
+let chunkBusy = false;
+async function autoChunk(q) {
+  const a = ans(q); if (!a) return;
+  if (!set.apiKey.trim()) { toast('Auto pauses need an API key. You can add marks by hand with “Edit pauses”.', 6000); return; }
+  chunkBusy = true; render();
+  const p = 'You are a public-speaking coach for a non-native English speaker who will memorize and say this answer aloud.\n1. Insert pause marks: put " / " between thought groups (usually 3 to 7 words, where a fluent American speaker would briefly pause) and " // " where a point ends or the idea shifts. Do not add, remove, reorder or change any word or punctuation. Avoid one-word chunks.\n2. List 3 to 6 key points in order, each a cue phrase of at most 8 words.\n\nAnswer:\n"""\n' + a.text + '\n"""\n\nReturn only a JSON object: {"chunked": "...", "keys": ["..."]}';
+  try {
+    const out = await claude(p, 2000); const j = JSON.parse((out.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+    if (typeof j.chunked !== 'string' || plain(j.chunked) !== plain(a.text)) toast('The result changed some words, so it was not saved. Try again.', 6000);
+    else { a.chunked = j.chunked.trim(); a.keys = Array.isArray(j.keys) ? j.keys.filter(x => typeof x === 'string').slice(0, 8) : []; persist(); toast('Pauses and key points added.'); }
+  } catch (e) { toast('Could not add pauses: ' + e.message, 6000); }
+  chunkBusy = false; render();
+}
+function parseChunks(t) {
+  const all = [];
+  for (const s of sents(t)) {
+    const out = []; let cur = '';
+    for (const p of s.split(/(\/\/|\/)/)) {
+      if (p === '/' || p === '//') {
+        if (cur.trim()) out.push({ t: cur.trim(), b: p });
+        else if (!out.length && all.length) { const prev = all[all.length - 1]; prev[prev.length - 1].b = p; }
+        cur = '';
+      } else cur += p;
+    }
+    if (cur.trim()) out.push({ t: cur.trim(), b: '' });
+    if (out.length) all.push(out);
+  }
+  return all;
+}
+
+/* ---------- read aloud / shadowing (speechSynthesis) ---------- */
+const TTS = window.speechSynthesis || null;
+let voices = [];
+const NOVELTY = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Kathy|Fred|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+function voiceScore(v) {
+  const n = v.name, us = /en[-_]US/i.test(v.lang) ? 1 : 0;
+  if (/\((Premium|Enhanced)\)|Premium|Enhanced|Natural|Neural/i.test(n)) return 10 + us;
+  if (/^Google US English/i.test(n)) return 9;
+  if (/^Google UK English/i.test(n)) return 7;
+  if (/^(Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan|Joelle|Nicky|Aaron|Alex|Tom|Daniel|Karen|Moira|Tessa|Aria|Jenny|Guy|Libby)\b/i.test(n)) return 5 + us;
+  return us;
+}
+function loadVoices() {
+  try { voices = TTS.getVoices().filter(v => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name)).sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name)); }
+  catch (_) { voices = []; }
+}
+const curVoice = () => voices.find(x => x.name === set.voice) || voices[0];
+if (TTS) { try { loadVoices(); TTS.onvoiceschanged = () => { loadVoices(); render(); }; } catch (_) {} }
+const sh = { on: false, tok: 0, cur: null, wait: null };
+function say(text) {
+  return new Promise((res, rej) => {
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = set.rate;
+    const v = curVoice(); if (v) u.voice = v;
+    u.onend = () => res(); u.onerror = e => rej(e); TTS.speak(u);
+  });
+}
+function shStop() { sh.tok++; sh.on = false; sh.cur = null; if (sh.wait) { sh.wait(); sh.wait = null; } try { TTS && TTS.cancel(); } catch (_) {} mark(); render(); }
+function mark() { document.querySelectorAll('.chunk').forEach(e => e.classList.toggle('on', !!sh.cur && +e.dataset.i === sh.cur[0] && (sh.cur[1] < 0 || +e.dataset.j === sh.cur[1]))); }
+async function play(S2, mode, from) {
+  if (!TTS || !S2.length) return; if (sh.on) shStop();
+  const tok = ++sh.tok; sh.on = true; render();
+  const alive = () => tok === sh.tok;
+  const pause = t => new Promise(r => { sh.wait = r; setTimeout(r, Math.round((words(t) * 0.5 / set.rate + 1) * 1000)); });
+  try {
+    const end = mode === 'one' ? from + 1 : S2.length;
+    for (let i = from; i < end && alive(); i++) {
+      if (mode === 'chunk') { for (let j = 0; j < S2[i].length && alive(); j++) { sh.cur = [i, j]; mark(); await say(S2[i][j].t); if (alive()) await pause(S2[i][j].t); } }
+      else { sh.cur = [i, -1]; mark(); const t = S2[i].map(c => c.t).join(' '); await say(t); if (mode === 'sent' && alive()) await pause(t); }
+    }
+  } catch (_) {}
+  if (alive()) { sh.on = false; sh.cur = null; mark(); render(); }
+}
+
+/* ---------- dialogs ---------- */
+function openEditor(title, fields, vals, onSave, onDelete) {
+  const d = $('#dlg'); const inputs = {};
+  const body = fields.map(([k, label, kind]) => { const el = kind === 'big' || kind === 'mid' ? h('textarea', { style: kind === 'big' ? 'min-height:260px' : 'min-height:110px' }) : h('input', { type: kind === 'password' ? 'password' : 'text', autocomplete: 'off' }); el.value = vals[k] || ''; inputs[k] = el; return h('label', { class: 'f' }, label, el); });
+  d.replaceChildren(h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); if (!onSave) { d.close(); return; } const v = {}; for (const k in inputs) v[k] = inputs[k].value; if (onSave(v) !== false) d.close(); } },
+    h('h2', { text: title }), body,
+    h('div', { class: 'row' }, onSave ? h('button', { class: 'btn pri', type: 'submit', text: 'Save' }) : null, h('button', { class: 'btn', type: 'button', text: onSave ? 'Cancel' : 'Close', onclick: () => d.close() }),
+      onDelete ? h('button', { class: 'btn danger', type: 'button', text: 'Delete', style: 'margin-left:auto', onclick: () => { if (confirm('Delete this?')) { onDelete(); d.close(); } } }) : null)));
+  d.showModal();
+}
+function openSettings() {
+  const d = $('#dlg');
+  const key = h('input', { type: 'password', autocomplete: 'off', placeholder: 'sk-ant-…' }); key.value = set.apiKey;
+  const model = h('input', { type: 'text', autocomplete: 'off' }); model.value = set.model;
+  const lang = h('select', null, [['en', 'English'], ['zh', '简体中文']].map(([v, l]) => { const o = h('option', { value: v, text: l }); if (v === set.lang) o.selected = true; return o; }));
+  const prof = h('textarea', { style: 'min-height:90px', placeholder: 'e.g. MBA student, 6 years in credit, targeting credit research roles; native Mandarin speaker.' }); prof.value = set.profile;
+  const file = h('input', { type: 'file', accept: 'application/json', style: 'display:none', onchange: e => importData(e.target.files[0]) });
+  d.replaceChildren(h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); set.apiKey = key.value.trim(); set.model = model.value.trim() || DEF.settings.model; set.lang = lang.value; set.profile = prof.value; persist(); d.close(); render(); toast('Settings saved.'); } },
+    h('h2', { text: 'Settings' }),
+    h('label', { class: 'f' }, 'Anthropic API key (optional). Stored only in this browser and sent only to api.anthropic.com. Without a key, use “Copy prompt” to get feedback in Claude or ChatGPT.', key),
+    h('label', { class: 'f' }, 'Model', model),
+    h('label', { class: 'f' }, 'Feedback language', lang),
+    h('label', { class: 'f' }, 'About you (optional). Helps the feedback fit your background and goals.', prof),
+    h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: 'Export my data', onclick: exportData }), h('button', { class: 'btn sm', type: 'button', text: 'Import data', onclick: () => file.click() }), file,
+      h('button', { class: 'btn sm danger', type: 'button', text: 'Delete all data', onclick: () => { if (confirm('Delete all answers, history and settings in this browser?')) { localStorage.removeItem(KEY); location.reload(); } } })),
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'submit', text: 'Save' }), h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => d.close() }))));
+  d.showModal();
+}
+function exportData() {
+  const copy = { ...D, settings: { ...D.settings, apiKey: '' } };
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' })), download: 'well-said-backup-' + today() + '.json' });
+  document.body.append(a); a.click(); a.remove();
+}
+function importData(f) {
+  if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const x = JSON.parse(r.result); if (!x || typeof x !== 'object' || !x.settings) throw 0; const k = set.apiKey; D = { ...DEF, ...x, settings: { ...DEF.settings, ...x.settings, apiKey: k } }; persist(); location.reload(); } catch (_) { toast('That file is not a Well Said backup.'); } };
+  r.readAsText(f);
+}
+
+/* ---------- views ---------- */
+function setMode(m) {
+  set.mode = m; st.custom = '';
+  if (!myQs().includes(st.topic) && !pool(m).includes(st.topic)) st.topic = pool(m)[0];
+  if (FW[m]) set.lim = FW[m].lim;
+  persist(); render();
+}
+function fwBox(m, compact) {
+  const f = FW[m]; if (!f) return null;
+  if (compact) return h('p', { class: 'note', text: f.name + ': ' + f.steps.map(x => x[1]).join(' → ') + ' · ' + f.rule });
+  return h('div', { class: 'box' }, h('strong', { text: f.name + ' · ' + f.when }),
+    h('ol', null, f.steps.map(([k, en, d]) => h('li', null, h('b', { text: en }), ': ' + d))),
+    h('p', { class: 'note', style: 'margin:6px 0 0', text: f.rule }),
+    h('details', { open: true }, h('summary', { text: 'Coach tips' }), h('ul', null, f.coach.map(x => h('li', { text: x })))),
+    h('details', null, h('summary', { text: 'See an example' }), h('div', { class: 'sub', text: f.ex.join('\n') })),
+    h('details', null, h('summary', { text: 'Useful phrases' }), h('ul', null, f.phrases.map(x => h('li', { text: x })))),
+    h('details', null, h('summary', { text: 'Five principles' }), h('ol', null, PRINCIPLES.map(x => h('li', { text: x })))));
+}
+function checkBox() {
+  const f = FW[st.curMode], fl = count(st.text, FILLERS), hg = st.curMode === 'pro' ? count(st.text, HEDGES) : [];
+  const first = (sents(st.text)[0] || '').split(/\s+/).slice(0, 30).join(' ');
+  return h('div', { class: 'box' },
+    f && first ? [h('strong', { text: f.first }), h('p', { style: 'margin:2px 0 8px', text: first })] : null,
+    h('div', null, h('strong', { text: 'Fillers: ' }), fl.length ? fl.map(([l, n]) => l + ' ×' + n).join(' · ') : 'none of the common ones'),
+    st.curMode === 'pro' ? h('div', null, h('strong', { text: 'Softeners: ' }), hg.length ? hg.map(([l, n]) => l + ' ×' + n).join(' · ') : 'none found') : null);
+}
+function modePicker() {
+  const b = (v, l) => h('button', { class: 'btn sm' + (set.mode === v ? ' on' : ''), type: 'button', 'aria-pressed': String(set.mode === v), text: l, onclick: () => setMode(v) });
+  return h('div', { class: 'modes', role: 'group', 'aria-label': 'Framework' },
+    h('div', { class: 'row' }, h('span', { class: 'glabel', text: 'Open practice' }), b('free', 'Free answer'),
+      h('label', { class: 'row', style: 'gap:6px;margin-left:6px;font-size:14px' }, h('input', { type: 'checkbox', checked: set.pause || null, onchange: e => { set.pause = e.target.checked; persist(); } }), 'Pause 3 seconds before speaking')),
+    GROUPS.map(([g, ms]) => h('div', { class: 'row' }, h('span', { class: 'glabel', text: g }), ms.map(m => b(m, FW[m].label)))));
+}
+function answerBox(q) {
+  const a = ans(q);
+  if (!a) return h('div', { class: 'row' }, h('span', { class: 'note', text: 'No model answer for this question yet. Write one, or save a rewrite after you practice.' }), h('button', { class: 'btn sm', type: 'button', text: 'Write a model answer', onclick: () => editAnswer(q, '') }));
+  const marked = !!a.chunked && plain(a.chunked) === plain(a.text);
+  const S2 = marked ? parseChunks(a.chunked) : sents(a.text).map(s => [{ t: s, b: '' }]);
+  const voiceSel = h('select', { class: 'inl', 'aria-label': 'Voice', title: 'Voice for reading aloud', onchange: e => { set.voice = e.target.value; persist(); } }, voices.map((v, k) => { const o = h('option', { value: v.name, text: v.name + ' (' + v.lang.replace('_', '-') + ')' + (k === 0 ? ' · recommended' : '') }); if (curVoice() && v.name === curVoice().name) o.selected = true; return o; }));
+  const rateSel = h('select', { class: 'inl', 'aria-label': 'Speed', onchange: e => { set.rate = +e.target.value; persist(); } }, [[0.75, 'Slow'], [0.9, 'Relaxed'], [1, 'Normal']].map(([v, l]) => { const o = h('option', { value: String(v), text: l }); if (v === set.rate) o.selected = true; return o; }));
+  return h('div', { class: 'box', style: 'background:transparent;border:1px solid var(--line)' },
+    h('div', { class: 'hd' }, h('strong', { text: 'My model answer' }), h('div', { class: 'row' },
+      h('button', { class: 'btn sm', type: 'button', text: st.hid ? 'Show all' : 'Hide to memorize', onclick: () => { st.hid = !st.hid; render(); } }),
+      h('button', { class: 'btn sm', type: 'button', disabled: chunkBusy || null, text: chunkBusy ? 'Adding pauses…' : 'Auto pauses', onclick: () => autoChunk(q) }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Edit pauses', onclick: () => editChunks(q) }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Edit answer', onclick: () => editAnswer(q) }))),
+    marked && a.keys && a.keys.length ? h('div', null, h('strong', { text: 'Key points' }), h('ol', null, a.keys.map(k => h('li', { text: k })))) : null,
+    TTS ? h('div', { class: 'row', style: 'margin:8px 0' }, voices.length ? voiceSel : null, rateSel, sh.on ? h('button', { class: 'btn sm pri', type: 'button', text: 'Stop', onclick: shStop }) : [
+      marked ? h('button', { class: 'btn sm pri', type: 'button', text: 'Shadow by phrase', onclick: () => play(S2, 'chunk', 0) }) : null,
+      h('button', { class: 'btn sm' + (marked ? '' : ' pri'), type: 'button', text: 'Shadow by sentence', onclick: () => play(S2, 'sent', 0) }),
+      h('button', { class: 'btn sm', type: 'button', text: 'Listen', onclick: () => play(S2, 'all', 0) })]) : h('p', { class: 'note', text: 'This browser cannot read aloud. Read it out yourself.' }),
+    TTS && voices.length && voiceScore(voices[0]) < 9 ? h('p', { class: 'note', text: 'Want a more natural voice? On a Mac, open System Settings › Accessibility › Spoken Content › System voice › Manage Voices, download an English voice marked Premium or Enhanced, then reload this page. In Chrome, “Google US English” also sounds natural.' }) : null,
+    h('p', { class: 'note', text: marked ? '/ is a short pause, // a longer one. Shadow: after each phrase there is a gap for you to repeat it. Click any sentence to hear it again.' : 'Use “Auto pauses” or “Edit pauses” to mark where to breathe and to list key points.' }),
+    h('ol', { class: 'chunks' }, S2.map((cs, i) => h('li', { onclick: () => play(S2, 'one', i) }, cs.map((c, j) => [h('span', { class: 'chunk', 'data-i': String(i), 'data-j': String(j), text: st.hid ? c.t.split(' ')[0] + ' …' : c.t }), marked && c.b ? h('span', { class: 'sep', text: c.b === '//' ? ' // ' : ' / ' }) : ' '])))));
+}
+function practice() {
+  const think = st.state === 'think', recg = st.state === 'rec', done = st.state === 'done', idle = !think && !recg && !done;
+  const out = [];
+  out.push(h('div', { class: 'hd' }, h('h2', { text: 'Practice' }), h('span', { class: 'note', text: D.history.length + (D.history.length === 1 ? ' answer' : ' answers') + ' recorded' })));
+  if (idle) out.push(modePicker());
+  out.push(h('div', { class: 'q' }, idle ? topic() : st.cur));
+  if (idle) {
+    const mine = myQs(), opt = x => { const o = h('option', { value: x, text: x }); if (x === st.topic) o.selected = true; return o; };
+    out.push(h('div', { class: 'two' },
+      h('label', { class: 'f' }, 'Pick a question', h('select', { onchange: e => { st.topic = e.target.value; st.custom = ''; render(); } }, mine.length ? h('optgroup', { label: 'My questions' }, mine.map(opt)) : null, h('optgroup', { label: FW[set.mode] ? FW[set.mode].name + ' questions' : 'Interview questions' }, pool(set.mode).map(opt)))),
+      h('label', { class: 'f' }, 'Or write your own', h('input', { type: 'text', id: 'custom', value: st.custom, autocomplete: 'off', placeholder: 'Type any question', oninput: e => { st.custom = e.target.value; const q = document.querySelector('.q'); if (q) q.textContent = topic(); } }))));
+    out.push(h('div', { class: 'row' },
+      h('button', { class: 'btn sm', type: 'button', text: 'Add my question', onclick: () => { const q = st.custom.trim(); if (!q) { toast('Write a question first.'); return; } if (myQs().includes(q) || QS.interview.includes(q) || Object.values(FW).some(f => f.pool.includes(q))) { toast('That question is already in the list.'); return; } D.qbank.push({ q }); st.topic = q; st.custom = ''; persist(); render(); } }),
+      mine.includes(st.topic) && !st.custom.trim() ? h('button', { class: 'btn sm danger', type: 'button', text: 'Remove this question', onclick: () => { D.qbank = D.qbank.filter(x => x.q !== st.topic); st.topic = pool(set.mode)[0]; persist(); render(); } }) : null));
+    out.push(h('div', { class: 'row' },
+      h('select', { class: 'inl', 'aria-label': 'Time limit', onchange: e => { set.lim = +e.target.value; persist(); render(); } }, LIMITS.map(([v, l]) => { const o = h('option', { value: String(v), text: l }); if (v === set.lim) o.selected = true; return o; })),
+      h('button', { class: 'btn pri', type: 'button', text: 'Start', onclick: start }),
+      h('button', { class: 'btn', type: 'button', text: 'Random question', onclick: () => { const all = [...myQs(), ...pool(set.mode)]; st.custom = ''; st.topic = all[Math.floor(Math.random() * all.length)]; render(); } })));
+    out.push(h('p', { class: 'note', text: SR ? 'Press Start and speak. Your words are transcribed live and the timer stops on its own.' : 'This browser has no built-in speech recognition. Use Chrome or Edge, or type your answer (or use your system dictation) when the timer starts.' }));
+    out.push(fwBox(set.mode), answerBox(topic()));
+  }
+  if (think) out.push(h('div', { class: 'clock' }, h('span', { id: 'think', text: String(Math.max(0, Math.ceil((st.thinkEnd - Date.now()) / 1000))) }), h('small', { text: ' Don’t speak yet. Decide your first sentence.' })),
+    fwBox(st.curMode, true), h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Ready, start', onclick: () => { st.thinkEnd = Date.now(); } }), h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => { clearInterval(st.timer); st.state = 'idle'; render(); } })));
+  if (recg) out.push(fwBox(st.curMode, true), h('div', { class: 'clock' }, h('span', { id: 'left', text: clock(Math.max(0, st.lim - Math.floor((Date.now() - st.t0) / 1000))) }), h('small', { text: ' / ' + limEn(st.lim) })),
+    st.mic === 'on' ? h('div', { class: 'live', id: 'live', 'aria-live': 'off' }) : h('textarea', { id: 'typed', placeholder: 'Type or dictate your answer here', oninput: e => { st.text = e.target.value; } }, st.text),
+    st.mic === 'denied' ? h('p', { class: 'note', text: 'Microphone access was blocked. Allow it in the address bar, or type your answer.' }) : st.mic === 'fail' ? h('p', { class: 'note', text: 'Speech recognition stopped. Keep going by typing, or use your system dictation.' }) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Done', onclick: stop }), st.mic === 'on' ? h('button', { class: 'btn', type: 'button', text: 'Type instead', onclick: () => { micStop(); if (st.partial) { st.text = (st.text + ' ' + st.partial).trim(); st.partial = ''; } st.mic = 'typed'; render(); } }) : null));
+  if (done) {
+    const w = words(st.text), wpm = st.secs ? Math.round(w / st.secs * 60) : 0, rw = rewriteOf(st.fb);
+    out.push(h('p', { class: 'note', text: st.secs + (st.secs === 1 ? ' second · ' : ' seconds · ') + w + ' words · ' + wpm + ' words per minute (natural pace is about 130–160). Fix any transcription errors below.' }), checkBox(),
+      h('textarea', { id: 'typed', oninput: e => { st.text = e.target.value; } }, st.text),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn pri', type: 'button', disabled: st.fbState === 'run' || null, text: st.fbState === 'run' ? 'Reviewing…' : st.fb ? 'Get feedback again' : 'Get feedback', onclick: feedback }),
+        h('button', { class: 'btn', type: 'button', text: 'Copy prompt', title: 'Copy a ready-made prompt to paste into Claude or ChatGPT', onclick: copyPrompt }),
+        h('button', { class: 'btn', type: 'button', text: 'Paste feedback', onclick: pasteFeedback }),
+        h('button', { class: 'btn', type: 'button', text: 'Try again', onclick: () => { if (sh.on) shStop(); syncHistory(); st.state = 'idle'; render(); } }),
+        h('button', { class: 'btn', type: 'button', text: 'Save my answer as model', onclick: () => editAnswer(st.cur, st.text.trim()) })),
+      !set.apiKey.trim() ? h('p', { class: 'note', text: 'No API key: press “Copy prompt”, paste it into Claude or ChatGPT, and paste the reply back with “Paste feedback”.' }) : null,
+      st.fb ? h('div', { class: 'fb', text: st.fb }) : st.fbState === 'run' ? h('div', { class: 'fb', text: 'Reading your answer…' }) : null,
+      rw ? h('div', { class: 'row' }, h('button', { class: 'btn sm pri', type: 'button', text: ans(st.cur) ? 'Replace model answer with the rewrite' : 'Save the rewrite as model answer', onclick: () => editAnswer(st.cur, rw) })) : null,
+      answerBox(st.cur));
+  }
+  return h('section', { class: 'card' }, out);
+}
+function answersList() {
+  const qs = Object.keys(D.answers).sort((a, b) => String(D.answers[b].ts || '').localeCompare(String(D.answers[a].ts || '')));
+  if (!qs.length) return null;
+  return h('section', { class: 'card' }, h('div', { class: 'hd' }, h('h2', { text: 'My model answers' }), h('span', { class: 'note', text: qs.length + (qs.length === 1 ? ' question' : ' questions') })),
+    h('div', null, qs.map(q => h('details', { class: 'item' }, h('summary', null, h('strong', { text: q })), h('div', { class: 'sub', text: D.answers[q].text }),
+      h('div', { class: 'row' }, h('button', { class: 'btn sm pri', type: 'button', text: 'Practice this', onclick: () => { if (st.state === 'rec') return; st.state = 'idle'; st.custom = q; window.scrollTo({ top: 0, behavior: 'smooth' }); render(); } }), h('button', { class: 'btn sm', type: 'button', text: 'Edit', onclick: () => editAnswer(q) }))))));
+}
+function historyList() {
+  const rows = D.history.slice(0, 30).map((x, i) => h('details', { class: 'item' },
+    h('summary', null, h('strong', { text: String(x.date || '').slice(5) }), (FW[x.mode] ? ' · [' + FW[x.mode].name + ']' : '') + ' · ' + x.q + ' · ' + x.words + ' words'),
+    h('div', { class: 'sub', text: x.text }), x.feedback ? h('div', { class: 'fb', text: x.feedback }) : null,
+    h('div', { class: 'row', style: 'margin-top:6px' }, x.feedback && rewriteOf(x.feedback) ? h('button', { class: 'btn sm', type: 'button', text: 'Save rewrite as model answer', onclick: () => editAnswer(x.q, rewriteOf(x.feedback)) }) : null,
+      h('button', { class: 'btn sm danger', type: 'button', text: 'Delete', onclick: () => { D.history.splice(i, 1); persist(); render(); } }))));
+  return h('section', { class: 'card' }, h('h2', { text: 'History' }), h('div', { class: 'box row', style: 'justify-content:space-between' }, h('span', { text: 'Your practice is saved in this browser only. Export a backup to keep it safe or move it to another device.' }), h('button', { class: 'btn sm', type: 'button', text: 'Export backup', onclick: exportData })), rows.length ? h('div', null, rows) : h('p', { class: 'note', text: 'Nothing yet. Each answer you record is saved here.' }));
+}
+function render() {
+  const f = document.activeElement && ['custom', 'typed'].includes(document.activeElement.id) ? document.activeElement.id : '', pos = f ? document.activeElement.selectionStart : 0;
+  $('#main').replaceChildren(...[practice(), answersList(), historyList()].filter(Boolean));
+  live(); mark();
+  if (f) { const e = document.getElementById(f); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} } }
+}
+$('#open-settings').onclick = openSettings;
+render();

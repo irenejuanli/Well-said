@@ -1,0 +1,492 @@
+{
+  "QS": {
+    "interview": [
+      "Tell me about yourself.",
+      "Why are you interested in this role?",
+      "Why are you making this career move?",
+      "Walk me through your resume.",
+      "Why should we hire you?",
+      "Tell me about a time you disagreed with your manager.",
+      "Tell me about a time you failed, and what you learned.",
+      "What is your greatest weakness?",
+      "Tell me about a project you are proud of.",
+      "Where do you see yourself in five years?",
+      "Why our company?"
+    ]
+  },
+  "GROUPS": [
+    [
+      "Interviews",
+      [
+        "star",
+        "ppf",
+        "acq"
+      ]
+    ],
+    [
+      "Views and updates",
+      [
+        "pro",
+        "scqa",
+        "wsn"
+      ]
+    ]
+  ],
+  "FW": {
+    "star": {
+      "name": "STAR",
+      "label": "STAR",
+      "lim": 120,
+      "when": "For behavioral questions: “Tell me about a time you…”.",
+      "steps": [
+        [
+          "S",
+          "Situation",
+          "One or two sentences: where, when, what was at stake."
+        ],
+        [
+          "T",
+          "Task",
+          "Your responsibility or goal. Say “I”, not “we”."
+        ],
+        [
+          "A",
+          "Action",
+          "Most of your time: two or three specific things you did, and why."
+        ],
+        [
+          "R",
+          "Result",
+          "The outcome, with a number if you can, and what you learned."
+        ]
+      ],
+      "ex": [
+        "Q: Tell me about a time you disagreed with your manager.",
+        "S: Two weeks before we launched a client report, my manager wanted to add a new data source.",
+        "T: I owned the timeline and the accuracy of the numbers.",
+        "A: I tested the new source on one month of data, found a 5% mismatch, and proposed launching on time with the old source and adding the new one in the next release.",
+        "R: We launched on schedule with no errors, and the new source went in a month later. I learned to disagree with a plan, not with a person."
+      ],
+      "rule": "Spend most of your time on Action. End on a Result.",
+      "coach": [
+        "Keep Situation and Task to about a fifth of your time; Action is the heart of the story.",
+        "Say “I”, not “we”: they are hiring you, not your team.",
+        "Quantify the result if you can: time saved, money, errors, people affected.",
+        "Choose a story with real tension or a choice, not just hard work.",
+        "Close with one line on what you learned or would do again."
+      ],
+      "phrases": [
+        "A good example is when…",
+        "My job was to…",
+        "What I did was three things.",
+        "As a result…",
+        "What I took from it is…"
+      ],
+      "pitfalls": "a long Situation, “we” instead of “I”, vague actions, no measurable Result, no lesson",
+      "first": "Your first sentence (should set the scene briefly)",
+      "pool": [
+        "Tell me about a time you disagreed with your manager.",
+        "Tell me about a time you failed, and what you learned.",
+        "Tell me about a time you led without formal authority.",
+        "Tell me about a time you worked under a tight deadline.",
+        "Tell me about a decision you made with incomplete information.",
+        "Tell me about a time you changed someone’s mind.",
+        "Tell me about a mistake you made and how you fixed it.",
+        "Tell me about a time you worked with a difficult colleague.",
+        "Tell me about a time you went beyond your role.",
+        "Tell me about a time you received critical feedback."
+      ]
+    },
+    "ppf": {
+      "name": "Present–Past–Future",
+      "label": "Present–Past–Future",
+      "lim": 90,
+      "when": "For “Tell me about yourself” and “Walk me through your resume”.",
+      "steps": [
+        [
+          "1",
+          "Present",
+          "What you do now, and the strength that defines you."
+        ],
+        [
+          "2",
+          "Past",
+          "Two or three experiences that built that strength. Pick, don’t list."
+        ],
+        [
+          "3",
+          "Future",
+          "What you want next, and why this role fits."
+        ]
+      ],
+      "ex": [
+        "Q: Tell me about yourself.",
+        "Present: I’m a product analyst at a fintech company, where I turn customer data into product decisions.",
+        "Past: I started in consulting, where I learned to structure messy problems, then moved in-house to see decisions through.",
+        "Future: Now I want to lead a product area end to end, which is why this role on your payments team stands out to me."
+      ],
+      "rule": "Tell a story with a direction, not a list of jobs.",
+      "coach": [
+        "Aim for 60 to 90 seconds.",
+        "Pick one thread that connects every step: a skill, or a question you keep chasing.",
+        "Choose two or three highlights; save the rest for follow-up questions.",
+        "End on why this role, so the conversation turns to the job.",
+        "Leave out personal details they did not ask for."
+      ],
+      "phrases": [
+        "Today I…",
+        "The thread through my career is…",
+        "Before that, I…",
+        "What brings me here is…",
+        "That’s why this role…"
+      ],
+      "pitfalls": "reciting the resume in order, no connecting thread, too many details, no link to this role at the end",
+      "first": "Your first sentence (should say who you are now)",
+      "pool": [
+        "Tell me about yourself.",
+        "Walk me through your resume.",
+        "Why are you making this career move?",
+        "How would your colleagues describe you?",
+        "What should I know about you that is not on your resume?",
+        "Introduce yourself to a new team in one minute."
+      ]
+    },
+    "acq": {
+      "name": "ACQ",
+      "label": "ACQ · Answer first",
+      "lim": 60,
+      "when": "For direct questions: interviews, networking, “why” questions.",
+      "steps": [
+        [
+          "A",
+          "Answer",
+          "Give your conclusion in the first sentence."
+        ],
+        [
+          "C",
+          "Context",
+          "Add only the background that supports it."
+        ],
+        [
+          "Q",
+          "Question",
+          "Optionally check whether they want more detail."
+        ]
+      ],
+      "ex": [
+        "Q: Why did you leave your last job to pursue an MBA?",
+        "A: I wanted to move closer to decision-making.",
+        "C: My last role taught me how the business works, but I realized I missed owning the analysis and the call. The MBA is how I am making that shift.",
+        "Q: I’d be happy to share more about how I’m making that transition."
+      ],
+      "rule": "Give the answer first. Earn the right to elaborate.",
+      "coach": [
+        "Say the answer in one sentence before any background.",
+        "Keep only the context that supports the answer; cut the rest.",
+        "In interviews you can skip Q, or use it as a short bridge.",
+        "If you need time, use a phrase below instead of thinking out loud."
+      ],
+      "phrases": [
+        "Let me take a moment to organize my thoughts.",
+        "The short answer is…",
+        "My initial take is…",
+        "There are two things I’d highlight."
+      ],
+      "pitfalls": "background before the answer, thinking out loud, context that does not support the answer",
+      "first": "Your first sentence (should be your answer)",
+      "pool": [
+        "Tell me about yourself.",
+        "Why are you interested in this role?",
+        "Why are you making this career move?",
+        "Walk me through your resume.",
+        "Why should we hire you?",
+        "Tell me about a time you disagreed with your manager.",
+        "Tell me about a time you failed, and what you learned.",
+        "What is your greatest weakness?",
+        "Tell me about a project you are proud of.",
+        "Where do you see yourself in five years?",
+        "Why our company?"
+      ]
+    },
+    "pro": {
+      "name": "PRO",
+      "label": "PRO · Take a position",
+      "lim": 60,
+      "when": "For sharing a view: decisions, disagreements, “what do you think?”.",
+      "steps": [
+        [
+          "P",
+          "Position",
+          "State where you stand. Avoid “it depends”."
+        ],
+        [
+          "R",
+          "Reason",
+          "One or two specific reasons: numbers, mechanisms, risks."
+        ],
+        [
+          "O",
+          "Open",
+          "Invite challenge without backing away from your view."
+        ]
+      ],
+      "ex": [
+        "Q: Should we do this deal?",
+        "P: I’d recommend passing on this deal for now.",
+        "R: The price doesn’t compensate us for the refinancing risk in year two.",
+        "O: I’d be interested to hear if anyone sees downside protection I may have missed."
+      ],
+      "rule": "You can be assertive and open-minded at the same time.",
+      "coach": [
+        "Commit: “I recommend…” beats “I think maybe…”.",
+        "Use one or two strong reasons, not five weak ones.",
+        "Make reasons specific: a number, a mechanism or a risk.",
+        "Open the floor without taking your view back.",
+        "Watch the softeners: probably, might, it depends."
+      ],
+      "phrases": [
+        "My view is…",
+        "I’d recommend…",
+        "The main reason is…",
+        "I’d like to hear if anyone sees it differently."
+      ],
+      "pitfalls": "hedging or overly agreeable phrases (maybe, it depends, probably, that makes sense), generic reasons, retreating when inviting challenge",
+      "first": "Your first sentence (should be your position)",
+      "pool": [
+        "Should companies require employees to be in the office five days a week?",
+        "Will AI replace most entry-level analyst work in the next five years?",
+        "Should a startup prioritize growth or profitability right now?",
+        "Is an MBA still worth it today?",
+        "Your team can launch now with known gaps, or wait two months. What do you recommend?",
+        "A colleague’s proposal has a flaw your manager has not noticed. Do you raise it in the meeting?",
+        "A client asks for a 15% discount to sign this quarter. Do you agree?",
+        "Early in a career, is it better to join a large company or a startup?",
+        "Is remote work better or worse for productivity?",
+        "Should your company use AI to screen job applicants?"
+      ]
+    },
+    "scqa": {
+      "name": "SCQA",
+      "label": "SCQA",
+      "lim": 90,
+      "when": "For analysis and recommendations: proposals, investment views, briefing leaders.",
+      "steps": [
+        [
+          "S",
+          "Situation",
+          "The stable context your listener already accepts."
+        ],
+        [
+          "C",
+          "Complication",
+          "What changed, or what is at risk."
+        ],
+        [
+          "Q",
+          "Question",
+          "The question this raises."
+        ],
+        [
+          "A",
+          "Answer",
+          "Your recommendation, then its main support."
+        ]
+      ],
+      "ex": [
+        "Q: Should we keep our exposure to regional banks?",
+        "S: Regional banks have been a steady part of our credit portfolio for years.",
+        "C: Deposit costs have risen faster than loan yields, and office-loan losses are starting to show.",
+        "Q: So should we keep the full position?",
+        "A: I recommend cutting it by a third, starting with the banks most exposed to office loans, and keeping those with strong deposit franchises."
+      ],
+      "rule": "Set it up in a few sentences, then land on a clear answer.",
+      "coach": [
+        "Keep Situation short: only what the listener already agrees with.",
+        "The Complication is the reason to listen; make it concrete.",
+        "You can say the Question out loud: “So the question is…”.",
+        "Your Answer should be a recommendation, not a summary.",
+        "For senior listeners, try Answer first, then Situation and Complication as support."
+      ],
+      "phrases": [
+        "As you know…",
+        "What has changed is…",
+        "So the question is…",
+        "My recommendation is…"
+      ],
+      "pitfalls": "a long Situation, a vague Complication, an Answer that summarizes instead of recommending",
+      "first": "Your first sentence (should set the shared context)",
+      "pool": [
+        "Should we keep our exposure to regional banks?",
+        "Should our company move to a four-day work week?",
+        "Should we expand into a new market next year?",
+        "A key client is unhappy. What should we do?",
+        "Should we replace our reporting process with an AI tool?",
+        "Pitch an idea you believe in to a senior leader.",
+        "Our project is behind schedule. What do you recommend?"
+      ]
+    },
+    "wsn": {
+      "name": "What · So what · Now what",
+      "label": "What · So what · Now what",
+      "lim": 60,
+      "when": "For updates and reacting to news: market events, project status, incidents.",
+      "steps": [
+        [
+          "1",
+          "What",
+          "The fact, in one or two sentences."
+        ],
+        [
+          "2",
+          "So what",
+          "Why it matters, for whom, and how much."
+        ],
+        [
+          "3",
+          "Now what",
+          "What you recommend or will do next."
+        ]
+      ],
+      "ex": [
+        "Q: The central bank just cut rates. What do you think?",
+        "What: The central bank cut rates by a quarter point, as expected, but signaled fewer cuts next year.",
+        "So what: Borrowing costs stay higher for longer, which hurts companies that must refinance in the next twelve months.",
+        "Now what: I would review the issuers in our portfolio with near-term maturities and trim the weakest."
+      ],
+      "rule": "Facts, then meaning, then action. Never stop at the facts.",
+      "coach": [
+        "Keep “What” to the facts; save your opinion for the next step.",
+        "“So what” is where your judgment shows: who is affected, and how much.",
+        "Always end with “Now what”: a recommendation, a next step or an owner.",
+        "If you are unsure, say what would change your view."
+      ],
+      "phrases": [
+        "Here’s what happened…",
+        "Why it matters is…",
+        "What I’d do next is…",
+        "What would change my view is…"
+      ],
+      "pitfalls": "opinion mixed into the facts, no clear impact, ending without a next step",
+      "first": "Your first sentence (should state the fact)",
+      "pool": [
+        "The central bank just cut rates. What do you think?",
+        "A major client just announced layoffs. What does it mean for us?",
+        "Give me a one-minute update on your current project.",
+        "A competitor launched a cheaper product. How should we respond?",
+        "Oil prices jumped 10% this week. So what?",
+        "Our key metric dropped last month. Walk me through it.",
+        "A new regulation was announced in your industry. What should we do?"
+      ]
+    }
+  },
+  "SOURCES": "ACQ and PRO: Vinh Giang. SCQA: Barbara Minto, The Pyramid Principle. What · So what · Now what: Rolfe, Freshwater and Jasper’s reflective model. STAR and Present–Past–Future: widely used interview structures.",
+  "PRINCIPLES": [
+    "Pause before you speak.",
+    "Lead with your answer.",
+    "Share your judgment, not your entire thought process.",
+    "Have a point of view. Stay open to challenge.",
+    "Use your voice intentionally."
+  ],
+  "FILLERS": [
+    [
+      "well",
+      "/(^|[.!?,]\\s*)well\\b/gi"
+    ],
+    [
+      "I think",
+      "/\\bI think\\b/gi"
+    ],
+    [
+      "maybe",
+      "/\\bmaybe\\b/gi"
+    ],
+    [
+      "I guess",
+      "/\\bI guess\\b/gi"
+    ],
+    [
+      "it depends",
+      "/\\bit (really )?depends\\b/gi"
+    ],
+    [
+      "kind of",
+      "/\\bkind of\\b/gi"
+    ],
+    [
+      "sort of",
+      "/\\bsort of\\b/gi"
+    ],
+    [
+      "you know",
+      "/\\byou know\\b/gi"
+    ],
+    [
+      "basically",
+      "/\\bbasically\\b/gi"
+    ],
+    [
+      "actually",
+      "/\\bactually\\b/gi"
+    ],
+    [
+      "um / uh",
+      "/\\b(um+|uh+|erm)\\b/gi"
+    ],
+    [
+      "I mean",
+      "/\\bI mean\\b/gi"
+    ]
+  ],
+  "HEDGES": [
+    [
+      "fine with either",
+      "/\\bfine with (either|anything)\\b/gi"
+    ],
+    [
+      "open to anything",
+      "/\\bopen to anything\\b/gi"
+    ],
+    [
+      "whatever works",
+      "/\\bwhatever works\\b/gi"
+    ],
+    [
+      "that makes sense",
+      "/\\bthat makes sense\\b/gi"
+    ],
+    [
+      "probably",
+      "/\\bprobably\\b/gi"
+    ],
+    [
+      "might",
+      "/\\bmight\\b/gi"
+    ],
+    [
+      "perhaps",
+      "/\\bperhaps\\b/gi"
+    ],
+    [
+      "on the other hand",
+      "/\\bon the other hand\\b/gi"
+    ]
+  ],
+  "LIMITS": [
+    [
+      60,
+      "60 sec"
+    ],
+    [
+      90,
+      "90 sec"
+    ],
+    [
+      120,
+      "2 min"
+    ],
+    [
+      180,
+      "3 min"
+    ]
+  ]
+}
