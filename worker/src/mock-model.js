@@ -22,3 +22,10 @@ export async function mockReply(input, config) {
   const parts = input.lang === 'zh' ? chinese : english;
   return { text: textFromParts(parts, input.mode), usage: { input_tokens: 0, output_tokens: 0 }, reached: false };
 }
+
+export async function mockPunctuation(input, config) {
+  if (config.mockFailure === 'timeout') throw Object.assign(new Error('The punctuation service timed out.'), { code: 'TIMEOUT' });
+  if (config.mockFailure === 'upstream') throw Object.assign(new Error('The punctuation service is unavailable.'), { code: 'UPSTREAM' });
+  const text = input.transcript.trim();
+  return { text: text ? text.charAt(0).toUpperCase() + text.slice(1).replace(/\s+([.!?])/g, '$1') + (/[.!?]$/.test(text) ? '' : '.') : text, usage: { input_tokens: 0, output_tokens: 0 }, reached: false };
+}

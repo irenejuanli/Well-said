@@ -23,6 +23,7 @@ export function configFrom(env = {}) {
     mock, mockFailure: env.MOCK_FAILURE || '', apiKey: env.ANTHROPIC_API_KEY || '', hashSalt,
     model, maxTokens: number(env, 'MAX_TOKENS', 4096, { min: 3000, max: 4096, integer: true }), timeoutMs: number(env, 'MODEL_TIMEOUT_MS', 60000, { min: 1000, max: 120000, integer: true }),
     perClientDaily: number(env, 'PER_CLIENT_DAILY_LIMIT', 10, { min: 1, max: 1000, integer: true }), globalDaily: number(env, 'GLOBAL_DAILY_LIMIT', 50, { min: 1, max: 1000, integer: true }), lifetimeSpend: number(env, 'LIFETIME_SPEND_CEILING_USD', 4.5, { min: 0.01, max: 1000 }),
+    punctuationPerClientDaily: number(env, 'PUNCTUATION_PER_CLIENT_DAILY_LIMIT', 20, { min: 1, max: 1000, integer: true }), punctuationGlobalDaily: number(env, 'PUNCTUATION_GLOBAL_DAILY_LIMIT', 100, { min: 1, max: 1000, integer: true }),
     inputPrice: models[model][0], outputPrice: models[model][1],
     kill: flag(env, 'FEEDBACK_KILL_SWITCH', '0'), origins
   };

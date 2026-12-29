@@ -21,7 +21,7 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | P3 | Each framework has its own question bank; users can add and remove their own questions; "Random question". | ✅ |
 | P4 | Timer: 60 s, 90 s, 2 min, 3 min. Switching framework sets its default (STAR 2 min; Present–Past–Future and SCQA 90 s; others 60 s). | ✅ |
 | P5 | Optional 3-second "don't speak yet, decide your first sentence" countdown with "Ready, start" and "Cancel". On by default. | ✅ |
-| P6 | Live speech-to-text while recording; a saved English accent choice; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. If a browser ends a session early, restart while recording remains active and preserve its final interim words. Dictation adds no punctuation: finalized chunks join with spaces and keep recognizer punctuation; ordinary chunk-start words may be lowercased to avoid Chrome's false mid-sentence capitals. | ✅ (Chrome/Edge best) |
+| P6 | Live speech-to-text while recording; a saved English accent choice; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. If a browser ends a session early, restart while recording remains active and preserve its final interim words. When automatic punctuation is on, a finished dictated transcript is sent as text for punctuation, capitalization and sentence breaks; every word must remain unchanged and the user can edit it. Dictation otherwise joins finalized chunks with spaces and keeps recognizer punctuation; ordinary chunk-start words may be lowercased to avoid Chrome's false mid-sentence capitals. | ✅ (Chrome/Edge best) |
 | P7 | Instant checks after an answer: duration, words, words per minute; first sentence shown against the framework's label; filler counts; softener counts in PRO. | ✅ |
 | P8 | **Impromptu speaking mode:** 20-second preparation countdown, then 60 seconds or 2 minutes to speak; four topic groups (finance and markets, workplace, behavioral, opinions and warm-ups); draft bank in `content/impromptu-topics-draft.md`. Needs the back end. `DECISIONS.md` D24–D26. | ⬜ |
 | P9 | **Mock interview mode:** interviewer asks at most two follow-up questions based on the answer. Needs the back end. | ⬜ |
@@ -36,7 +36,7 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | F3 | With the user's Anthropic key (Settings): feedback in the page. Key stored only in the browser, sent only to api.anthropic.com, never exported. | ✅ |
 | F4 | Feedback language: English or Simplified Chinese (part titles stay English so parsing works). | ✅ |
 | F5 | Optional "About you" profile to tailor feedback. | ✅ |
-| F6 | Feedback without the user's own key, via a back end with fixed prompts, rate limits and a spending cap. | ⬜ (see `docs/BACKEND_PLAN.md`) |
+| F6 | Feedback without the user's own key, via a back end with fixed prompts, rate limits and a spending cap. | ✅ |
 
 ## 4. Model answers and rehearsal
 

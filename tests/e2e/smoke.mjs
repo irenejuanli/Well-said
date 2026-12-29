@@ -169,10 +169,13 @@ p2.setDefaultTimeout(5000);
 const errors2 = [];
 p2.on('pageerror', (e) => errors2.push(e.message));
 await p2.addInitScript(() => {
-  localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false, recognitionLang: 'en-AU' } }));
+  localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false, recognitionLang: 'en-AU', lang: 'zh' } }));
+  window.WELL_SAID_FEEDBACK_SERVICE_URL = 'http://worker.test';
   const realNow = Date.now.bind(Date); window.__offset = 0; Date.now = () => realNow() + window.__offset;
   window.SpeechRecognition = class { start() { window.__rec = this; window.__starts = (window.__starts || 0) + 1; } stop() {} };
 });
+const punctuationLanguages = [];
+await p2.route('http://worker.test/punctuate', async route => { const body = route.request().postDataJSON(); punctuationLanguages.push(body.lang); await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, applied: true, text: body.transcript.charAt(0).toUpperCase() + body.transcript.slice(1) + '.' }) }); });
 await p2.goto(page_url);
 await p2.screenshot({ path: path.join(shots, 'mobile-home.png') });
 if (!(await p2.getByRole('button', { name: 'Start', exact: true }).isVisible())) fail('Start not visible');
@@ -258,6 +261,21 @@ if (heard !== 'my typed text, with  exact   spacing') fail('typed text changed: 
 await p2.screenshot({ path: path.join(shots, 'dictation-draft.png'), fullPage: true });
 if (errors2.length) fail('page errors (dictation): ' + errors2.join(' | '));
 
+// Dictated answers receive mocked punctuation; failures preserve the original, and an in-flight reply never overwrites an edit.
+await again(); await begin(); await finalChunk('i think we should wait'); await p2.getByRole('button', { name: 'Done' }).click();
+await p2.waitForFunction(() => document.querySelector('#typed')?.value === 'I think we should wait.');
+if ((await p2.locator('.box').first().innerText()).includes('i think')) fail('punctuated first sentence was not recalculated');
+if (punctuationLanguages.at(-1) !== 'en') fail('punctuation did not use the dictation language');
+await again(); await p2.unroute('http://worker.test/punctuate'); await p2.route('http://worker.test/punctuate', async route => route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'RATE_LIMITED' } }) }));
+await begin(); await finalChunk('we should wait'); await p2.getByRole('button', { name: 'Done' }).click(); await p2.waitForFunction(() => document.querySelector('.feedback-state')?.textContent.includes('Punctuation could not be added'));
+if (await p2.inputValue('#typed') !== 'we should wait') fail('punctuation failure changed the transcript');
+await again(); await p2.unroute('http://worker.test/punctuate'); let releasePunctuation;
+await p2.route('http://worker.test/punctuate', async route => { await new Promise(resolve => { releasePunctuation = () => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, applied: true, text: 'We should wait.' }) }).then(resolve); }); });
+await begin(); await finalChunk('we should wait'); await p2.getByRole('button', { name: 'Done' }).click(); await p2.waitForFunction(() => document.querySelector('.feedback-state')?.textContent.includes('Adding punctuation'));
+await p2.fill('#typed', 'my edited answer'); await p2.evaluate(() => window.__release = true); await p2.evaluate(() => {}); await releasePunctuation(); await p2.waitForTimeout(50);
+if (await p2.inputValue('#typed') !== 'my edited answer') fail('in-flight punctuation overwrote an edit');
+if (await p2.locator('.feedback-state').count()) fail('Adding punctuation message stayed after an edit');
+
 // Built-in Worker path: mocked fetch only, no network. Own key keeps the direct path.
 const p3 = await browser.newPage(); let workerCalls = 0;
 await p3.addInitScript(() => { window.WELL_SAID_FEEDBACK_SERVICE_URL = 'http://worker.test'; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; if (!localStorage.getItem('answerFirst.v1')) localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false } })); });
@@ -282,6 +300,26 @@ await p3.evaluate(() => { const d = JSON.parse(localStorage.getItem('answerFirst
 let anthroCalls = 0; await p3.route('https://api.anthropic.com/v1/messages', async route => { anthroCalls++; await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '1. Conclusion first: yes\n2. Structure: clear\n3. Three fixes: a → b → why\n4. Rewrite: I recommend a test.\n5. Practice next: Repeat it.' }] }) }); });
 await p3.getByRole('button', { name: 'Start', exact: true }).click(); await p3.fill('#typed', 'I recommend a test.'); await p3.getByRole('button', { name: 'Done' }).click(); await p3.getByRole('button', { name: 'Get feedback', exact: true }).click(); await p3.waitForTimeout(250);
 if (workerCalls !== 2 || anthroCalls !== 1) fail('own key did not bypass Worker');
+// Dictation help: missing recognition, WeChat wording, silent watchdog, restart limit, and ordinary restart.
+const p4 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await p4.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla MicroMessenger' }); localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false } })); });
+await p4.goto(page_url); await p4.getByRole('button', { name: 'Start', exact: true }).click();
+if (!(await p4.locator('.note').allInnerTexts()).join(' ').includes('open this page in Safari or Chrome')) fail('missing recognition did not show WeChat help');
+await p4.screenshot({ path: path.join(shots, 'dictation-help-wechat.png'), fullPage: true }); await p4.close();
+const p5 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await p5.addInitScript(() => { localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false } })); window.SpeechRecognition = class { start() { window.__rec = this; window.__starts = (window.__starts || 0) + 1; } stop() {} }; });
+await p5.goto(page_url); await p5.getByRole('button', { name: 'Start', exact: true }).click(); await p5.waitForTimeout(8100);
+if (!(await p5.locator('.note').allInnerTexts()).join(' ').includes('Nothing heard yet')) fail('silent dictation watchdog did not explain typing fallback');
+await p5.evaluate(() => window.__rec.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'we should wait' }], { isFinal: true })] }));
+if ((await p5.locator('.note').allInnerTexts()).join(' ').includes('Nothing heard yet')) fail('silent message stayed after words arrived');
+await p5.evaluate(() => window.__rec.onerror({ error: 'no-speech' }));
+if ((await p5.locator('.note').allInnerTexts()).join(' ').includes('Nothing heard yet')) fail('ordinary pause claimed nothing was heard');
+const initialStarts = await p5.evaluate(() => window.__starts); for (let i = 0; i < 5; i++) { await p5.evaluate(() => window.__rec.onend?.()); await p5.waitForTimeout(120); }
+if ((await p5.evaluate(() => window.__starts)) > initialStarts + 3 || !(await p5.locator('.note').allInnerTexts()).join(' ').includes('keeps stopping')) fail('repeated ends looped silently');
+if (await p5.inputValue('#typed') !== 'we should wait') fail('stopped dictation lost the words already heard');
+await p5.screenshot({ path: path.join(shots, 'dictation-help-repeated.png'), fullPage: true }); await p5.close();
+const csv = await browser.newPage(); await csv.addInitScript(() => localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false }, qbank: [], answers: {}, history: [{ ts: '2026-12-29T12:34:56.000Z', date: '2026-12-29', q: '=Question, 中文', mode: 'acq', secs: 12, text: '中文, "quote"\nnext line', words: 4, feedback: '=feedback' }] })));
+await csv.goto(page_url); const [csvDownload] = await Promise.all([csv.waitForEvent('download'), csv.getByRole('button', { name: 'Export spreadsheet' }).click()]); const csvPath = path.join(shots, 'sample-practice.csv'); await csvDownload.saveAs(csvPath); const csvText = fs.readFileSync(csvPath, 'utf8'); if (!csvText.startsWith('\ufeff') || !csvText.includes('"\'=Question, 中文"') || !csvText.includes('"中文, ""quote""\nnext line"') || !csvText.includes('"\'=feedback"')) fail('CSV did not preserve UTF-8, escaping, and formula safety'); await csv.screenshot({ path: path.join(shots, 'export-buttons.png'), fullPage: true }); await csv.close();
 await p3.close();
 await browser.close();
 console.log(process.exitCode ? 'smoke test FAILED' : 'smoke test passed');
