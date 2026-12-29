@@ -18,7 +18,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 // fake voices so the voice filter can be checked
 await page.addInitScript(() => {
   const vs = ['Albert', 'Bad News', 'Samantha', 'Google US English', 'Ava (Premium)', 'Fred', 'Daniel'].map((n) => ({ name: n, lang: n === 'Daniel' ? 'en-GB' : 'en-US' }));
-  Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => vs, speak() {}, cancel() {}, onvoiceschanged: null } });
+  Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => vs, speak(u) { window.__spoken = u.text; window.__spokenVoice = u.voice?.name; u.onend?.(); }, cancel() {}, onvoiceschanged: null } });
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
 });
 await page.goto(page_url);
@@ -36,6 +36,9 @@ await page.getByRole('button', { name: 'Done' }).click();
 const box = await page.locator('.box').first().innerText();
 if (!/I think ×1/.test(box) || !/probably ×1/.test(box)) fail('filler/softener counts: ' + box);
 
+const moreOptions = page.locator('.more-options');
+if (await moreOptions.getAttribute('open') !== null) fail('More options is open by default');
+await moreOptions.locator('summary').click();
 await page.getByRole('button', { name: 'Paste feedback' }).click();
 await page.fill('dialog textarea', '1. PRO check: x\n2. Coach notes: y\n3. Three fixes: z\n4. Rewrite: I recommend waiting two months. The gaps would hurt our first customers.\n5. Practice next: lead.');
 await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -46,9 +49,16 @@ await page.fill('dialog textarea >> nth=0', 'I recommend / waiting two months. /
 await page.getByRole('button', { name: 'Save', exact: true }).click();
 if ((await page.locator('.sep').count()) < 3) fail('pause marks not rendered');
 
-const voices = await page.$$eval('select[aria-label=Voice] option', (o) => o.map((x) => x.textContent));
+await page.getByRole('button', { name: 'Settings', exact: true }).click();
+const voices = await page.$$eval('select[aria-label="Read-aloud voice"] option', (o) => o.map((x) => x.textContent));
 if (voices.some((v) => /Albert|Bad News|Fred/.test(v))) fail('novelty voices not filtered: ' + voices);
-if (!/Ava \(Premium\)/.test(voices[0] || '')) fail('best voice not first: ' + voices[0]);
+if (!/Ava \(Premium\)/.test(voices[1] || '')) fail('best voice not first: ' + voices[1]);
+await page.getByLabel('Read-aloud voice').selectOption('Google US English');
+await page.getByRole('button', { name: 'Play sample', exact: true }).click();
+await page.waitForFunction(() => window.__spoken?.includes('short sample'));
+if ((await page.evaluate(() => window.__spokenVoice)) !== 'Google US English') fail('sample did not use the selected voice');
+await page.getByRole('button', { name: 'Save', exact: true }).click();
+if ((await page.evaluate(() => JSON.parse(localStorage.getItem('answerFirst.v1')).settings.voice)) !== 'Google US English') fail('Settings did not save the voice choice');
 
 const backup = (extra = {}) => ({
   settings: { apiKey: 'do-not-import', model: 'claude-sonnet-5-5', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true },
@@ -159,7 +169,7 @@ p2.setDefaultTimeout(5000);
 const errors2 = [];
 p2.on('pageerror', (e) => errors2.push(e.message));
 await p2.addInitScript(() => {
-  localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false } }));
+  localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false, recognitionLang: 'en-AU' } }));
   const realNow = Date.now.bind(Date); window.__offset = 0; Date.now = () => realNow() + window.__offset;
   window.SpeechRecognition = class { start() { window.__rec = this; window.__starts = (window.__starts || 0) + 1; } stop() {} };
 });
@@ -185,7 +195,9 @@ const again = () => p2.getByRole('button', { name: 'Try again', exact: true }).c
 const sameWords = (heard, chunks) => heard.toLowerCase().match(/[a-z0-9]+/g).join(' ') === chunks.join(' ').toLowerCase().match(/[a-z0-9]+/g).join(' ');
 
 // Short and long pauses both produce plain space joins; Chrome chunk capitals are normalized only for ordinary words.
-await begin(); await finalChunk('I decided to'); await advance(300); await finalChunk('Leave the project');
+await begin();
+if ((await p2.evaluate(() => window.__rec.lang)) !== 'en-AU') fail('dictation did not use the saved accent');
+await finalChunk('I decided to'); await advance(300); await finalChunk('Leave the project');
 let heard = await finish();
 if (heard !== 'I decided to leave the project') fail('ordinary chunk capital: ' + heard);
 await again(); await begin(); await finalChunk('We should wait'); await advance(5000); await finalChunk('The cost is too high');
@@ -234,7 +246,7 @@ if (!sameWords(heard, ['we built it', 'and then we shipped'])) fail('error lost 
 await p2.getByRole('button', { name: 'Done' }).click(); await again();
 await begin(); await finalChunk('we built it'); await advance(300); await interim('and then we shipped');
 const starts = await p2.evaluate(() => window.__starts); await p2.evaluate(() => window.__rec.onend());
-if ((await p2.evaluate(() => window.__starts)) !== starts + 1) fail('recognizer did not restart');
+await p2.waitForFunction((n) => window.__starts === n + 1, starts);
 await advance(400); await interim('the client'); await advance(600); await finalChunk('the client was happy');
 heard = await finish();
 if (!sameWords(heard, ['we built it', 'and then we shipped', 'the client was happy'])) fail('restart lost words: ' + heard);
@@ -252,9 +264,17 @@ await p3.addInitScript(() => { window.WELL_SAID_FEEDBACK_SERVICE_URL = 'http://w
 await p3.route('http://worker.test/feedback', async route => { workerCalls++; await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, text: '1. Conclusion first: yes\n2. Structure: clear\n3. Three fixes: a → b → why\n4. Rewrite: I recommend a test.\n5. Practice next: Repeat it.' }) }); });
 await p3.goto(page_url); await p3.getByRole('button', { name: 'Start', exact: true }).click(); await p3.fill('#typed', 'I recommend a test.'); await p3.getByRole('button', { name: 'Done' }).click(); await p3.getByRole('button', { name: 'Get feedback', exact: true }).click(); await p3.waitForFunction(() => document.querySelector('.fb')?.textContent.includes('Rewrite'));
 if (workerCalls !== 1 || !(await p3.getByRole('button', { name: /rewrite as model answer/ }).count())) fail('built-in feedback did not render');
+await p3.locator('.more-options summary').click();
 await p3.getByRole('button', { name: 'Copy prompt', exact: true }).click(); await p3.locator('#dlg').evaluate(d => d.close());
 await p3.unroute('http://worker.test/feedback'); await p3.route('http://worker.test/feedback', async route => { workerCalls++; await route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'RATE_LIMITED' } }) }); });
-await p3.getByRole('button', { name: 'Get feedback again', exact: true }).evaluate(b => b.click()); await p3.waitForFunction(() => document.querySelector('#toast').textContent.includes('limit'));
+await p3.getByRole('button', { name: 'Get feedback again', exact: true }).evaluate(b => b.click()); await p3.waitForFunction(() => document.querySelector('.feedback-state.error')?.textContent.includes('limit'));
+const persistentError = await p3.locator('.feedback-state.error').innerText();
+if (!persistentError.includes('Copy prompt')) fail('feedback error did not stay under the button: ' + persistentError);
+await p3.locator('.more-options summary').click();
+await p3.getByRole('button', { name: 'Paste feedback', exact: true }).click();
+await p3.fill('dialog textarea', '1. Conclusion first: yes\n2. Structure: clear\n3. Three fixes: a → b → why\n4. Rewrite: I recommend a test.\n5. Practice next: Repeat it.');
+await p3.getByRole('button', { name: 'Save', exact: true }).click();
+if (await p3.locator('.feedback-state').count()) fail('feedback error stayed after pasted feedback');
 await p3.evaluate(() => { const d = JSON.parse(localStorage.getItem('answerFirst.v1')); d.settings.apiKey = 'own-key'; localStorage.setItem('answerFirst.v1', JSON.stringify(d)); location.reload(); }); await p3.waitForLoadState('load');
 let anthroCalls = 0; await p3.route('https://api.anthropic.com/v1/messages', async route => { anthroCalls++; await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '1. Conclusion first: yes\n2. Structure: clear\n3. Three fixes: a → b → why\n4. Rewrite: I recommend a test.\n5. Practice next: Repeat it.' }] }) }); });
 await p3.getByRole('button', { name: 'Start', exact: true }).click(); await p3.fill('#typed', 'I recommend a test.'); await p3.getByRole('button', { name: 'Done' }).click(); await p3.getByRole('button', { name: 'Get feedback', exact: true }).click(); await p3.waitForTimeout(250);
