@@ -15,6 +15,7 @@ Entries D1–D8 come from the original dashboard work; their wording is summariz
 
 | # | Decision | Why / owner's words |
 |---|---|---|
+| D38 | Feedback uses a saved own Anthropic key first; otherwise, when configured, it uses the built-in Worker. The optional About you profile is not sent through the built-in service. | Owner approved connecting the page to `/feedback`, 2026-12-28. |
 | D37 | Coordination: decisions are made in the WELL-SAID bot chat. Each task is merged into `main` as soon as it has passed review and is committed. Merges are local; pushing and publishing still need the owner's say-so (`AGENTS.md`). | Owner's decision, 2026-12-28, relayed by the coordinator; her exact words are not recorded here. |
 | D36 | Backup import: when an imported item conflicts with a stored one, the **stored model answer wins**. A snapshot (backup download) is offered before any data is removed. Built on `task/import-merge`, merged into `main` 2026-12-28. | Owner's decision, 2026-12-28, relayed by the coordinator; her exact words are not recorded here. |
 | D35 | The **40 impromptu topics** in `content/impromptu-topics-draft.md` are approved. Whether finance topics keep their own list or are mixed into the other three (D28) is not covered by this decision and stays open. | Owner's decision, 2026-12-28, relayed by the coordinator; her exact words are not recorded here. |

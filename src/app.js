@@ -101,6 +101,8 @@ const LIMITS = [[60, '60 sec'], [90, '90 sec'], [120, '2 min'], [180, '3 min']];
 
 /* ---------- storage ---------- */
 const KEY = 'answerFirst.v1';
+// Set only when the owner deploys the Worker. Empty keeps the existing Copy prompt path.
+const FEEDBACK_SERVICE_URL = window.WELL_SAID_FEEDBACK_SERVICE_URL || '';
 const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-6', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
 let D = load();
 function load() {
@@ -256,11 +258,24 @@ async function claude(content, maxTokens) {
   if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
   return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
 }
+async function serviceFeedback(text) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 130000);
+  try {
+    const r = await fetch(FEEDBACK_SERVICE_URL.replace(/\/$/, '') + '/feedback', { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: st.curMode, question: st.cur, transcript: text, secs: st.secs, lim: st.lim, lang: set.lang }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok && typeof j.text === 'string') return j.text;
+    const code = j.error && j.error.code;
+    const messages = { RATE_LIMITED: 'Today’s free feedback limit is reached. Try again tomorrow.', DAILY_BUDGET_EXHAUSTED: 'Today’s free feedback is used up. Try again tomorrow.', LIFETIME_BUDGET_EXHAUSTED: 'The free feedback budget is used up.', FEEDBACK_DISABLED: 'The feedback service is unavailable.', FEEDBACK_NOT_CONFIGURED: 'The feedback service is not configured yet.', STORE_UNAVAILABLE: 'The feedback service is unavailable.', MODEL_TIMEOUT: 'Feedback took too long. Try again.', BAD_INPUT: 'Your answer could not be sent. Check its length and try again.', BAD_CONTENT_TYPE: 'Your answer could not be sent. Try again.', REQUEST_TOO_LARGE: 'Your answer is too long to send.', BAD_CONFIGURATION: 'The feedback service is unavailable.' };
+    throw Object.assign(new Error(messages[code] || 'The feedback service is unavailable.'), { service: true });
+  } catch (e) { if (e.name === 'AbortError') throw new Error('Feedback took too long. Try again.'); if (e.service) throw e; throw new Error('Could not reach the feedback service.'); }
+  finally { clearTimeout(timer); }
+}
 async function feedback() {
   const text = st.text.trim(); if (!text) { toast('There is nothing to review yet.'); return; }
-  if (!set.apiKey.trim()) { openSettings(); toast('Add your Anthropic API key in Settings, or use “Copy prompt”.', 5000); return; }
+  if (st.fbState === 'run') return;
+  if (!set.apiKey.trim() && !FEEDBACK_SERVICE_URL) { openSettings(); toast('Add your Anthropic API key in Settings, or use “Copy prompt”.', 5000); return; }
   st.fbState = 'run'; st.fb = ''; render();
-  try { st.fb = await claude(prompt(text), 1500); st.fbState = 'ok'; syncHistory(); }
+  try { st.fb = set.apiKey.trim() ? await claude(prompt(text), 1500) : await serviceFeedback(text); st.fbState = 'ok'; syncHistory(); }
   catch (e) { st.fbState = 'err'; toast('Feedback failed: ' + e.message, 7000); }
   render();
 }
@@ -385,7 +400,7 @@ function openSettings() {
     h('label', { class: 'f' }, 'Anthropic API key (optional). Stored only in this browser and sent only to api.anthropic.com. Without a key, use “Copy prompt” to get feedback in Claude or ChatGPT.', key),
     h('label', { class: 'f' }, 'Model', model),
     h('label', { class: 'f' }, 'Feedback language', lang),
-    h('label', { class: 'f' }, 'About you (optional). Helps the feedback fit your background and goals.', prof),
+    h('label', { class: 'f' }, 'About you (optional). Helps feedback from your own key; the built-in service does not send it.', prof),
     h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: 'Export my data', onclick: exportData }), h('button', { class: 'btn sm', type: 'button', text: 'Import data', onclick: () => file.click() }), file,
       h('button', { class: 'btn sm danger', type: 'button', text: 'Delete all data', onclick: () => { if (confirm('Delete all answers, history and settings in this browser?')) { localStorage.removeItem(KEY); location.reload(); } } })),
     h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'submit', text: 'Save' }), h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => d.close() }))));
@@ -572,7 +587,7 @@ function practice() {
         h('button', { class: 'btn', type: 'button', text: 'Paste feedback', onclick: pasteFeedback }),
         h('button', { class: 'btn', type: 'button', text: 'Try again', onclick: () => { if (sh.on) shStop(); syncHistory(); st.state = 'idle'; render(); } }),
         h('button', { class: 'btn', type: 'button', text: 'Save my answer as model', onclick: () => editAnswer(st.cur, st.text.trim()) })),
-      !set.apiKey.trim() ? h('p', { class: 'note', text: 'No API key: press “Copy prompt”, paste it into Claude or ChatGPT, and paste the reply back with “Paste feedback”.' }) : null,
+      !set.apiKey.trim() ? h('p', { class: 'note', text: FEEDBACK_SERVICE_URL ? 'Built-in feedback sends your question and answer text to the Well Said service and Anthropic; your text is not stored there.' : 'No API key: press “Copy prompt”, paste it into Claude or ChatGPT, and paste the reply back with “Paste feedback”.' }) : null,
       st.fb ? h('div', { class: 'fb', text: st.fb }) : st.fbState === 'run' ? h('div', { class: 'fb', text: 'Reading your answer…' }) : null,
       rw ? h('div', { class: 'row' }, h('button', { class: 'btn sm pri', type: 'button', text: ans(st.cur) ? 'Replace model answer with the rewrite' : 'Save the rewrite as model answer', onclick: () => editAnswer(st.cur, rw) })) : null,
       answerBox(st.cur));

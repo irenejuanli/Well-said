@@ -1,0 +1,12 @@
+// This deliberately mirrors the prompt-relevant part of FW in src/app.js.
+// The drift test makes changes to that front-end source visible here.
+export const FRAMEWORKS = {
+  star: { name: 'STAR', steps: [['S', 'Situation', 'One or two sentences: where, when, what was at stake.'], ['T', 'Task', 'Your responsibility or goal. Say “I”, not “we”.'], ['A', 'Action', 'Most of your time: two or three specific things you did, and why.'], ['R', 'Result', 'The outcome, with a number if you can, and what you learned.']], pitfalls: 'a long Situation, “we” instead of “I”, vague actions, no measurable Result, no lesson' },
+  ppf: { name: 'Present–Past–Future', steps: [['1', 'Present', 'What you do now, and the strength that defines you.'], ['2', 'Past', 'Two or three experiences that built that strength. Pick, don’t list.'], ['3', 'Future', 'What you want next, and why this role fits.']], pitfalls: 'reciting the resume in order, no connecting thread, too many details, no link to this role at the end' },
+  acq: { name: 'ACQ', steps: [['A', 'Answer', 'Give your conclusion in the first sentence.'], ['C', 'Context', 'Add only the background that supports it.'], ['Q', 'Question', 'Optionally check whether they want more detail.']], pitfalls: 'background before the answer, thinking out loud, context that does not support the answer' },
+  pro: { name: 'PRO', steps: [['P', 'Position', 'State where you stand. Avoid “it depends”.'], ['R', 'Reason', 'One or two specific reasons: numbers, mechanisms, risks.'], ['O', 'Open', 'Invite challenge without backing away from your view.']], pitfalls: 'hedging or overly agreeable phrases (maybe, it depends, probably, that makes sense), generic reasons, retreating when inviting challenge' },
+  scqa: { name: 'SCQA', steps: [['S', 'Situation', 'The stable context your listener already accepts.'], ['C', 'Complication', 'What changed, or what is at risk.'], ['Q', 'Question', 'The question this raises.'], ['A', 'Answer', 'Your recommendation, then its main support.']], pitfalls: 'a long Situation, a vague Complication, an Answer that summarizes instead of recommending' },
+  wsn: { name: 'What · So what · Now what', steps: [['1', 'What', 'The fact, in one or two sentences.'], ['2', 'So what', 'Why it matters, for whom, and how much.'], ['3', 'Now what', 'What you recommend or will do next.']], pitfalls: 'opinion mixed into the facts, no clear impact, ending without a next step' }
+};
+
+export const MODES = [...Object.keys(FRAMEWORKS), 'free'];

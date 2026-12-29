@@ -4,7 +4,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Waiting for the owner's decision
 
-- [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback: back end in progress (D33). Deployment waits for her approval.
+- [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback is built locally with mock replies (D33, D38); deployment waits for her approval.
 
 - [ ] [Owner] Point Orca at `well-said/` (not the parent `Well-Said/`) so `AGENTS.md` and `CLAUDE.md` load.
 - [ ] [Owner] Before the repo goes public, decide: keep `legacy/` (its questions are specific to the owner), the three claude.ai links in `docs/`, the name in `LICENSE`, and which email appears on commits.

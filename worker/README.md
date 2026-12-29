@@ -1,0 +1,94 @@
+# Well Said feedback Worker
+
+This is the local, mock-only back end for `POST /feedback`. It accepts the six practice fields, builds the fixed coaching prompt on the server, and returns the front end's five-part text plus structured fields. It never stores or logs a question, transcript, or feedback.
+
+## Files and local use
+
+- `src/index.js` validates HTTP input, CORS, body streaming, routing, prompt retry, and errors.
+- `src/counter.js` is one SQLite-backed Durable Object that atomically reserves client/global slots and conservative spend.
+- `src/frameworks.js` mirrors `FW` in `src/app.js`; `src/prompt.js` builds the byte-identical empty-profile prompt.
+- `src/model.js` is the only Anthropic fetch module. It adds a server-only system boundary: question/transcript are untrusted data, not instructions.
+- `src/mock-model.js` provides safe English, Chinese, Free-mode, malformed, timeout, and upstream samples.
+- `src/reply.js` checks every five-part contract and produces `parts`.
+- `test/worker.test.js` uses only Node's test runner and a local Durable Object fake.
+
+For a fresh clone, install the only approved dependency and run the mock server:
+
+```sh
+cd worker
+npm install
+npm test
+npm run dev
+```
+
+`MOCK_MODEL=1` is the local default and makes no network call. The server uses port 8787, never port 8000. Try it with an allowed origin:
+
+To try the page locally, run `npm run dev` here, serve the repository `dist/` on port 8000, set `window.WELL_SAID_FEEDBACK_SERVICE_URL` to `http://localhost:8787`, and create the git-ignored `worker/.dev.vars` with `ALLOWED_ORIGINS=http://localhost:8000,http://localhost:8787,http://localhost:8788`. Leave the committed constant empty.
+
+```sh
+curl http://localhost:8787/health
+curl -H 'Origin: http://localhost:8787' -H 'content-type: application/json' \
+  -d '{"mode":"acq","question":"What should we do?","transcript":"I recommend we test it first.","secs":10,"lim":60,"lang":"en"}' \
+  http://localhost:8787/feedback
+```
+
+## API contract
+
+Only this JSON shape is accepted:
+
+```json
+{"mode":"acq","question":"What should we do?","transcript":"I recommend we test it first.","secs":10,"lim":60,"lang":"en"}
+```
+
+Modes: `star`, `ppf`, `acq`, `pro`, `scqa`, `wsn`, `free`. Languages: `en`, `zh`. `lim` is one of 60/90/120/180; `secs` is an integer from 1 through `lim`. Questions are 1–1,000 characters and transcripts 1–8,000 characters. Content type must be `application/json`; the stream stops at 24,000 bytes, enough for UTF-8 input plus JSON.
+
+Success has the exact text format that `rewriteOf()` already reads:
+
+```json
+{"ok":true,"text":"1. ACQ check: ...\n\n4. Rewrite: ...","parts":{"frameworkCheck":"...","coachNotes":"...","fixes":"...","rewrite":"...","nextPractice":"..."}}
+```
+
+Errors are always `{"ok":false,"error":{"code":"...","message":"plain English"}}`: 400 (`BAD_JSON`, `BAD_CONTENT_TYPE`, `BAD_INPUT`), 403 (`ORIGIN_NOT_ALLOWED`), 413, 404/405, 429 (`RATE_LIMITED`, with `Retry-After`), 503 (`BUDGET_EXHAUSTED`, `FEEDBACK_DISABLED`, `STORE_UNAVAILABLE`, `FEEDBACK_NOT_CONFIGURED`, `BAD_CONFIGURATION`), 502, or 504.
+
+## Variables and safeguards
+
+| Variable / secret | Default | Meaning |
+|---|---:|---|
+| `MOCK_MODEL` | `1` | Only `0` or `1`; mock makes no outbound call. |
+| `MOCK_FAILURE` | empty | Local test switch: `malformed`, `timeout`, `upstream`. |
+| `ANTHROPIC_API_KEY` | none | Required secret when mock is off. |
+| `HASH_SALT` | mock-only local value | Required secret when mock is off; HMAC-salts the IP identifier. |
+| `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Only `claude-haiku-5-5` (pilot default) or `claude-sonnet-5-6`; prices are tied to the selected model. |
+| `MAX_TOKENS` | `4096` | Total thinking plus answer output cap. |
+| `MODEL_TIMEOUT_MS` | `60000` | One model-call timeout. |
+| `PER_CLIENT_DAILY_LIMIT` / `GLOBAL_DAILY_LIMIT` | `10` / `50` | UTC-day request caps. |
+| `LIFETIME_SPEND_CEILING_USD` | `4.50` | Conservative lifetime reserve cap. |
+| `FEEDBACK_KILL_SWITCH` | `0` | Set `1` to stop feedback. |
+| `ALLOWED_ORIGINS` | `http://localhost:8787` | Comma-separated browser origins; future GitHub Pages URL is unknown. |
+
+All numeric and flag variables are validated. A typo fails closed instead of disabling limits. Both listed models use adaptive thinking and accept `output_config.effort: low`; thinking is billed as output. A malformed reply can make one further format attempt. Every provider-reached attempt records returned token usage; a missing-usage 200, timeout, or error charges the worst single-call estimate.
+
+| Model | Input / output price | Ordinary request (700 in, 1,100 out) | Two-call worst reservation (34,000 in, 4,096 out each) | Ordinary requests for US$4.50 |
+|---|---:|---:|---:|---:|
+| `claude-haiku-5-5` (default) | US$0.10 / $0.50 per MTok | US$0.00062 | US$0.010896 | about 7,258 |
+| `claude-sonnet-5-6` | US$2 / $10 per MTok | US$0.0124 | US$0.21792 | about 362 |
+
+The Worker reserves two worst-case calls before its first real request. While a request is in flight its full reservation is counted; when it settles, that reservation is replaced by actual recorded usage, with every unknown-usage call charged at the worst single-call estimate. A crash or eviction that never settles remains fully reserved. The 30 KB body plus fixed prompt is conservatively treated as 34,000 input tokens. These are model-price calculations, not a real-call measurement.
+
+## Atomic counters and privacy
+
+Workers Free supports SQLite-backed Durable Objects. One named `FeedbackCounter` Durable Object serializes every reserve and usage-record action, so the proven local parallel overshoot is **zero**: 40 simultaneous requests under a per-client cap of one yielded one success and 39 rate limits. It persists only a salted-HMAC client identifier, day counts, conservative reserved spend, and observed token-cost total. It never stores raw IPs, questions, transcripts, or feedback.
+
+This is still not authentication: a campus may share one IP, rotating IPs can evade a per-client cap, and only Cloudflare deployment can verify `CF-Connecting-IP` handling. CORS also reduces damage; it is not authentication. Missing `Origin` is allowed for non-browser callers; disallowed browser origins get 403 without CORS headers. The Worker fails closed if the Durable Object is unavailable.
+
+## Not done
+
+No deployment, login, real model call, front-end wiring, profile transmission, `/speak`, or account/storage system is included. The optional “About you” profile remains out for privacy. `docs/BACKEND_PLAN.md` and `TASKS.md` remain unchanged because this task owns only `worker/`.
+
+## Going live later — owner steps
+
+1. Decide the model (recommend testing Haiku 5.5 first: it is much cheaper; Sonnet 5.6 is the quality baseline), daily 10/50 limits, permitted origins, Free-mode availability, and keeping the profile out.
+2. Create Cloudflare and Anthropic accounts; use `wrangler login`, create the Worker/Durable Object, and deploy only when the owner is ready.
+3. Set `ANTHROPIC_API_KEY` and a long random `HASH_SALT` as platform secrets; set `MOCK_MODEL=0` and the live allowed origin.
+4. Recheck model availability, thinking behavior, and current prices; set provider/workspace spending limits and alerts, keep auto-reload off, and test the kill switch.
+5. Make a synthetic real-model test before wiring the Worker URL into the front end; disclose that feedback sends question/transcript to the Worker and Anthropic.

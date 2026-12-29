@@ -53,7 +53,7 @@ Most AI speaking coaches (Yoodli, Poised, Orai) score *how* you sound: pace, fil
 
 - **Front end:** complete. Smoke test passes in headless Chromium with mocked voices and typed input. Microphone dictation and real voices were tested only by the owner on her Mac, before the migration.
 - **Repository:** local git only, branch `main`. Nothing pushed. Not deployed; the GitHub username and live URL are unknown.
-- **Back end:** not started. Feedback works through "Copy prompt" (paste into Claude or ChatGPT) or the user's own Anthropic key. The owner is not satisfied with "Copy prompt" and wants to learn back-end work: a Cloudflare Worker for feedback without a user key, then cloud text-to-speech (`docs/BACKEND_PLAN.md`).
+- **Back end:** local mock Worker and optional front-end path built; deployment and real provider calls are not started. Feedback still supports Copy prompt and a user's own Anthropic key; cloud text-to-speech remains later (`docs/BACKEND_PLAN.md`).
 - **Planned after the back end:** impromptu speaking, mock interview with up to two follow-up questions, avatar interviewer (`ROADMAP.md` v2.1).
 - **No users yet** besides the owner.
 
