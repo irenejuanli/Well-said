@@ -12,4 +12,3 @@ new_sqlite_classes = ["FeedbackCounter"]
 
 [vars]
 MOCK_MODEL = "1"
-ALLOWED_ORIGINS = "http://localhost:8787,http://localhost:8788"

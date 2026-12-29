@@ -23,6 +23,8 @@ npm run dev
 
 `MOCK_MODEL=1` is the local default and makes no network call. The server uses port 8787, never port 8000. Try it with an allowed origin:
 
+To try the page locally, run `npm run dev` here, serve the repository `dist/` on port 8000, set `window.WELL_SAID_FEEDBACK_SERVICE_URL` to `http://localhost:8787`, and create the git-ignored `worker/.dev.vars` with `ALLOWED_ORIGINS=http://localhost:8000,http://localhost:8787,http://localhost:8788`. Leave the committed constant empty.
+
 ```sh
 curl http://localhost:8787/health
 curl -H 'Origin: http://localhost:8787' -H 'content-type: application/json' \

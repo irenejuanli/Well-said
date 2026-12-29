@@ -245,5 +245,20 @@ await p2.fill('#typed', 'my typed text, with  exact   spacing'); heard = await f
 if (heard !== 'my typed text, with  exact   spacing') fail('typed text changed: ' + heard);
 await p2.screenshot({ path: path.join(shots, 'dictation-draft.png'), fullPage: true });
 if (errors2.length) fail('page errors (dictation): ' + errors2.join(' | '));
+
+// Built-in Worker path: mocked fetch only, no network. Own key keeps the direct path.
+const p3 = await browser.newPage(); let workerCalls = 0;
+await p3.addInitScript(() => { window.WELL_SAID_FEEDBACK_SERVICE_URL = 'http://worker.test'; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; if (!localStorage.getItem('answerFirst.v1')) localStorage.setItem('answerFirst.v1', JSON.stringify({ settings: { pause: false } })); });
+await p3.route('http://worker.test/feedback', async route => { workerCalls++; await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, text: '1. Conclusion first: yes\n2. Structure: clear\n3. Three fixes: a → b → why\n4. Rewrite: I recommend a test.\n5. Practice next: Repeat it.' }) }); });
+await p3.goto(page_url); await p3.getByRole('button', { name: 'Start', exact: true }).click(); await p3.fill('#typed', 'I recommend a test.'); await p3.getByRole('button', { name: 'Done' }).click(); await p3.getByRole('button', { name: 'Get feedback', exact: true }).click(); await p3.waitForFunction(() => document.querySelector('.fb')?.textContent.includes('Rewrite'));
+if (workerCalls !== 1 || !(await p3.getByRole('button', { name: /rewrite as model answer/ }).count())) fail('built-in feedback did not render');
+await p3.getByRole('button', { name: 'Copy prompt', exact: true }).click(); await p3.locator('#dlg').evaluate(d => d.close());
+await p3.unroute('http://worker.test/feedback'); await p3.route('http://worker.test/feedback', async route => { workerCalls++; await route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'RATE_LIMITED' } }) }); });
+await p3.getByRole('button', { name: 'Get feedback again', exact: true }).evaluate(b => b.click()); await p3.waitForFunction(() => document.querySelector('#toast').textContent.includes('limit'));
+await p3.evaluate(() => { const d = JSON.parse(localStorage.getItem('answerFirst.v1')); d.settings.apiKey = 'own-key'; localStorage.setItem('answerFirst.v1', JSON.stringify(d)); location.reload(); }); await p3.waitForLoadState('load');
+let anthroCalls = 0; await p3.route('https://api.anthropic.com/v1/messages', async route => { anthroCalls++; await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '1. Conclusion first: yes\n2. Structure: clear\n3. Three fixes: a → b → why\n4. Rewrite: I recommend a test.\n5. Practice next: Repeat it.' }] }) }); });
+await p3.getByRole('button', { name: 'Start', exact: true }).click(); await p3.fill('#typed', 'I recommend a test.'); await p3.getByRole('button', { name: 'Done' }).click(); await p3.getByRole('button', { name: 'Get feedback', exact: true }).click(); await p3.waitForTimeout(250);
+if (workerCalls !== 2 || anthroCalls !== 1) fail('own key did not bypass Worker');
+await p3.close();
 await browser.close();
 console.log(process.exitCode ? 'smoke test FAILED' : 'smoke test passed');
