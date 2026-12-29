@@ -7,7 +7,6 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback is deployed (D38, D39).
 
 - [ ] [Owner] Point Orca at `well-said/` (not the parent `Well-Said/`) so `AGENTS.md` and `CLAUDE.md` load.
-- [ ] [Owner] Before the repo goes public, decide which email appears on commits.
 - [ ] [Owner] The 40 impromptu topics are approved (D35). Still open: whether finance topics keep their own list or are mixed into the other three (D28).
 - [ ] [Owner] Confirm Claude's proposal on "Copy prompt" (owner asked for one, 2026-12-28): leave it unchanged now; bring back-end steps 1–3 forward to right after the v1.0 launch; once `/feedback` works, "Get feedback" uses it by default and Copy prompt shows only as a fallback when the Worker is down or the daily limit is reached.
 - [ ] [Owner] Settings "About you" placeholder text ships publicly. Keep it or replace with a neutral example.
@@ -19,7 +18,6 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 - [ ] Test on Mac/Chrome: dictation, Premium voice ranked first, Shadow by phrase, Export backup.
 - [x] Rewrite README's first-person paragraph in her own words (approved introduction added 2026-12-28).
-- [ ] Create GitHub repo `well-said` (public), upload `dist/index.html` as `index.html`, plus `README.md` and `LICENSE`; enable Pages (main, root). Steps: `docs/DEPLOY_GITHUB_PAGES.md`.
 - [ ] Import `data/private/my-practice-backup.json` in the deployed app (Settings › Import data). Review the Merge or Replace preview; Replace saves a backup first, and Merge may do so when the history cap removes entries.
 - [ ] Share with 3–5 classmates and note what confuses them.
 
@@ -47,6 +45,8 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Done
 
+- 2026-12-29 [Claude] Published (D45): `main` pushed to the owner's public repository `irenejuanli/Well-said`, replacing the earlier manual upload; site live at `https://irenejuanli.github.io/Well-said/`, served from `dist/` by a GitHub Actions workflow. How to update it: `docs/DEPLOY_GITHUB_PAGES.md`.
+- 2026-12-29 [Claude] Commit identity (D44): all commits rewritten to GitHub's noreply address before publication.
 - 2026-12-29 [Codex] Interface-review findings 1–5 before publication (D43): simplified Settings and after-answer actions, scannable feedback with a bottom retry, separate timer hints, and persistent feedback states. Mocked smoke test passes; real-device testing remains with the owner.
 - 2026-12-29 [Codex] Free browser voice and dictation improvements (D42): Settings now saves an English voice and dictation accent, samples the chosen voice, and explains Edge/Mac options; natural voices rank first with an automatic fallback. Dictation restarts a fresh continuous-recognition session after an unexpected end and keeps pending words; mocked smoke test passes. Real microphones and installed device voices still need owner testing.
 - 2026-12-28 [Claude] Git repository created in `well-said/` (branch `main`); baseline commit of the imported files; `.gitignore` extended.

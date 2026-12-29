@@ -50,7 +50,7 @@ Most AI speaking coaches (Yoodli, Poised, Orai) score *how* you sound: pace, fil
 ## Where things stand (2026-12-28)
 
 - **Front end:** complete. Smoke test passes in headless Chromium with mocked voices and typed input. Microphone dictation and real voices were tested only by the owner on her Mac, before the migration.
-- **Repository:** local git repository. GitHub username: `irenejuanli`; the planned Pages address is in `README.md`. Whether the repository and Pages site are publicly live is unknown.
+- **Repository:** public on GitHub as `irenejuanli/Well-said` since 2026-12-29 (D45); the live site address is in `README.md`, and the publishing method is in `docs/DEPLOY_GITHUB_PAGES.md`.
 - **Back end:** feedback Worker deployed in real mode at the address recorded in `worker/README.md`; the page defaults to it, while Copy prompt and a user's own Anthropic key remain available. Cloud text-to-speech remains later (`docs/BACKEND_PLAN.md`).
 - **Planned after the back end:** impromptu speaking, mock interview with up to two follow-up questions, avatar interviewer (`ROADMAP.md` v2.1).
 - **No users yet** besides the owner.

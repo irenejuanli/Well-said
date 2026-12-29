@@ -6,7 +6,7 @@ Hi, I'm Irene. English is my second language, and I built Well Said because I wa
 
 A browser-based speaking coach for interviews, presentations and everyday workplace conversations. It trains three habits that make a speaker sound sure of their judgment: **pause before you speak, lead with the answer, and take a clear position.**
 
-**Live demo:** not deployed yet. Planned address: `https://irenejuanli.github.io/well-said/`
+**Live demo:** https://irenejuanli.github.io/Well-said/
 
 ## What it does
 
