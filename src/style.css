@@ -42,10 +42,13 @@ select.inl{width:auto}
 .box details{margin-top:6px}
 .box summary{cursor:pointer;font-size:14.5px}
 .clock{font:700 56px/1 var(--hand);color:var(--ink)}
-.clock small{font:400 15px var(--f);color:var(--muted)}
+.clock small{display:block;margin-top:6px;font:400 15px/1.45 var(--f);color:var(--muted)}
 .live{min-height:120px;background:#fffdf7;border:1.5px dashed var(--line);border-radius:var(--r2);padding:12px 14px;font-size:17px}
 .live i{color:var(--muted)}
-.fb{white-space:pre-wrap;border-left:3px solid var(--red);padding:2px 0 2px 14px;line-height:1.65}
+.fb{max-width:70ch;white-space:pre-wrap;border-left:3px solid var(--red);padding:2px 0 2px 14px;line-height:1.65}
+.fb-part{margin-top:12px}.fb-part:first-child{margin-top:0}.fb-part strong{font-weight:800}
+.feedback-actions{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.feedback-state{margin:0;color:var(--muted);font-size:14.5px}.feedback-state.error{color:var(--red-ink);font-weight:700}
+.more-options,.own-key{display:flex;flex-direction:column;gap:10px}.more-options summary,.own-key summary{cursor:pointer;font-weight:700}.more-options[open],.own-key[open]{padding-top:2px}
 .chunks{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 .chunks li{cursor:pointer}
 .chunk{border-radius:5px;padding:0 3px}

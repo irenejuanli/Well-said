@@ -47,6 +47,8 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Done
 
+- 2026-12-29 [Codex] Interface-review findings 1–5 before publication (D43): simplified Settings and after-answer actions, scannable feedback with a bottom retry, separate timer hints, and persistent feedback states. Mocked smoke test passes; real-device testing remains with the owner.
+- 2026-12-29 [Codex] Free browser voice and dictation improvements (D42): Settings now saves an English voice and dictation accent, samples the chosen voice, and explains Edge/Mac options; natural voices rank first with an automatic fallback. Dictation restarts a fresh continuous-recognition session after an unexpected end and keeps pending words; mocked smoke test passes. Real microphones and installed device voices still need owner testing.
 - 2026-12-28 [Claude] Git repository created in `well-said/` (branch `main`); baseline commit of the imported files; `.gitignore` extended.
 - 2026-12-28 [Claude] Node installed; smoke test passes; `dist/` and `content/` regenerate with no differences.
 - 2026-12-28 [Owner] Impromptu speaking, mock interview and avatar interviewer added to the roadmap (D24–D26).

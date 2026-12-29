@@ -21,7 +21,7 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | P3 | Each framework has its own question bank; users can add and remove their own questions; "Random question". | ✅ |
 | P4 | Timer: 60 s, 90 s, 2 min, 3 min. Switching framework sets its default (STAR 2 min; Present–Past–Future and SCQA 90 s; others 60 s). | ✅ |
 | P5 | Optional 3-second "don't speak yet, decide your first sentence" countdown with "Ready, start" and "Cancel". On by default. | ✅ |
-| P6 | Live speech-to-text while recording; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. Dictation adds no punctuation: finalized chunks join with spaces and keep recognizer punctuation; ordinary chunk-start words may be lowercased to avoid Chrome's false mid-sentence capitals. | ✅ (Chrome/Edge best) |
+| P6 | Live speech-to-text while recording; a saved English accent choice; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. If a browser ends a session early, restart while recording remains active and preserve its final interim words. Dictation adds no punctuation: finalized chunks join with spaces and keep recognizer punctuation; ordinary chunk-start words may be lowercased to avoid Chrome's false mid-sentence capitals. | ✅ (Chrome/Edge best) |
 | P7 | Instant checks after an answer: duration, words, words per minute; first sentence shown against the framework's label; filler counts; softener counts in PRO. | ✅ |
 | P8 | **Impromptu speaking mode:** 20-second preparation countdown, then 60 seconds or 2 minutes to speak; four topic groups (finance and markets, workplace, behavioral, opinions and warm-ups); draft bank in `content/impromptu-topics-draft.md`. Needs the back end. `DECISIONS.md` D24–D26. | ⬜ |
 | P9 | **Mock interview mode:** interviewer asks at most two follow-up questions based on the answer. Needs the back end. | ⬜ |
@@ -45,8 +45,8 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | M1 | Save the rewrite, or your own answer, or a hand-written answer, as the model answer for a question; edit or delete it. | ✅ |
 | M2 | Pause marks: `/` short, `//` long; edit by hand or "Auto pauses" with a key. The app refuses marks that change any word. | ✅ |
 | M3 | Key points list shown above the answer. | ✅ |
-| M4 | Read aloud: Listen, Shadow by sentence (gap after each sentence), Shadow by phrase (gap after each marked chunk), click a sentence to replay. Speed: Slow / Relaxed / Normal. | ✅ |
-| M5 | Voices: novelty and robotic system voices hidden; best available voice ranked first and marked "recommended" (Premium/Enhanced > Google US English > named natural voices); hint to download a Premium voice when only basic voices exist. | ✅ |
+| M4 | Read aloud: Listen, Shadow by sentence (gap after each sentence), Shadow by phrase (gap after each marked chunk), click a sentence to replay. Speed: Slow (0.85) / Natural (0.9) / Normal (1.0). | ✅ |
+| M5 | Voices: novelty and robotic system voices hidden; for English, automatically prefer Natural/Neural/Premium/Enhanced/Online, then Google, then the platform default. Settings lists the available voices, remembers a choice with automatic fallback when it is missing, and offers a sample; it also explains Edge/Mac free voice options. | ✅ |
 | M6 | "Hide to memorize": show only the first word of each chunk. | ✅ |
 | M7 | Natural cloud voices identical on every device. | ⬜ (needs back end) |
 
