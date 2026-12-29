@@ -70,8 +70,8 @@ export function createWorker({ now = () => new Date(), fetchImpl = fetch, modelR
     const reservationId = crypto.randomUUID();
     try { reservation = await counter(env, { action: 'reserve', id: reservationId, client: await hashClient(request, config.hashSalt), day: today(now()), perClientDaily: config.perClientDaily, globalDaily: config.globalDaily, lifetimeSpend: config.lifetimeSpend, reservationCost: config.reservationCost }); } catch (e) { return error(503, e.code || 'STORE_UNAVAILABLE', 'Feedback is temporarily unavailable.', headers); }
     if (!reservation.ok) { if (reservation.code === 'LIFETIME_BUDGET_EXHAUSTED') return error(503, reservation.code, 'The free feedback budget is used up.', headers); const rate = reservation.code === 'RATE_LIMITED'; return error(rate ? 429 : 503, reservation.code, rate ? 'You have used today’s free feedback limit. Please try again tomorrow.' : 'Today’s free feedback is used up. Please try again later.', { ...headers, 'retry-after': String(secondsToTomorrow(now())) }); }
-    let charged = 0, unsettled = false;
-    const finish = async response => { if (!unsettled) try { await counter(env, { action: 'settle', id: reservationId, amount: charged }); } catch (_) {} return response; };
+    let charged = 0;
+    const finish = async response => { try { await counter(env, { action: 'settle', id: reservationId, amount: charged }); } catch (_) {} return response; };
     const prompt = buildPrompt(sanitize(input)); // Byte-identical for ordinary input; model.js adds a server-only system boundary.
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {

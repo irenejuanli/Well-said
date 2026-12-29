@@ -40,7 +40,7 @@ Only this JSON shape is accepted:
 {"mode":"acq","question":"What should we do?","transcript":"I recommend we test it first.","secs":10,"lim":60,"lang":"en"}
 ```
 
-Modes: `star`, `ppf`, `acq`, `pro`, `scqa`, `wsn`, `free`. Languages: `en`, `zh`. `lim` is one of 60/90/120/180; `secs` is an integer from 1 through `lim`. Questions are 1–1,000 characters and transcripts 1–8,000 characters. Content type must be `application/json`; the stream stops at 24,000 bytes, enough for UTF-8 input plus JSON.
+Modes: `star`, `ppf`, `acq`, `pro`, `scqa`, `wsn`, `free`. Languages: `en`, `zh`. `lim` is one of 60/90/120/180; `secs` is an integer from 1 through `lim`. Questions are 1–1,000 characters and transcripts 1–8,000 characters. Content type must be `application/json`; the stream stops at 30,000 bytes, allowing an 8,000-character three-byte transcript plus JSON overhead.
 
 Success has the exact text format that `rewriteOf()` already reads:
 
@@ -48,7 +48,7 @@ Success has the exact text format that `rewriteOf()` already reads:
 {"ok":true,"text":"1. ACQ check: ...\n\n4. Rewrite: ...","parts":{"frameworkCheck":"...","coachNotes":"...","fixes":"...","rewrite":"...","nextPractice":"..."}}
 ```
 
-Errors are always `{"ok":false,"error":{"code":"...","message":"plain English"}}`: 400 (`BAD_JSON`, `BAD_CONTENT_TYPE`, `BAD_INPUT`), 403 (`ORIGIN_NOT_ALLOWED`), 413, 404/405, 429 (`RATE_LIMITED`, with `Retry-After`), 503 (`BUDGET_EXHAUSTED`, `FEEDBACK_DISABLED`, `STORE_UNAVAILABLE`, `FEEDBACK_NOT_CONFIGURED`, `BAD_CONFIGURATION`), 502, or 504.
+Errors are always `{"ok":false,"error":{"code":"...","message":"plain English"}}`: 400 (`BAD_JSON`, `BAD_CONTENT_TYPE`, `BAD_INPUT`), 403 (`ORIGIN_NOT_ALLOWED`), 413, 404/405, 429 (`RATE_LIMITED`, with `Retry-After`), 503 (`DAILY_BUDGET_EXHAUSTED` with `Retry-After`, `LIFETIME_BUDGET_EXHAUSTED` without it, `FEEDBACK_DISABLED`, `STORE_UNAVAILABLE`, `FEEDBACK_NOT_CONFIGURED`, `BAD_CONFIGURATION`), 502, or 504.
 
 ## Variables and safeguards
 
@@ -66,7 +66,9 @@ Errors are always `{"ok":false,"error":{"code":"...","message":"plain English"}}
 | `FEEDBACK_KILL_SWITCH` | `0` | Set `1` to stop feedback. |
 | `ALLOWED_ORIGINS` | `http://localhost:8787` | Comma-separated browser origins; future GitHub Pages URL is unknown. |
 
-All numeric and flag variables are validated. A typo fails closed instead of disabling limits. Both listed models use adaptive thinking and accept `output_config.effort: low`; thinking is billed as output. A malformed reply can make one further format attempt. Every provider-reached attempt records returned token usage; a missing-usage 200, timeout, or error charges the worst single-call estimate.
+All numeric and flag variables are validated. A typo fails closed instead of disabling limits. Both listed models use adaptive thinking and accept `output_config.effort: low`; thinking is billed as output. A malformed reply can make one further format attempt. Every provider-reached attempt records returned token usage; a missing-usage 200, timeout, or error charges the worst single-call estimate. Authentication failures (401/403) and provider rate limits (429) are recorded as zero cost. That is this project's assumption: Anthropic's errors, rate-limit, and pricing pages checked on 2026-12-28 do not say whether failed requests are billed.
+
+For ordinary input, the Worker prompt is byte-identical to the front-end `prompt()`. Before building it, the Worker collapses question newlines and replaces transcript `"""` with `“”“` so supplied text cannot create new prompt sections.
 
 | Model | Input / output price | Ordinary request (700 in, 1,100 out) | Two-call worst reservation (34,000 in, 4,096 out each) | Ordinary requests for US$4.50 |
 |---|---:|---:|---:|---:|
@@ -87,8 +89,11 @@ No deployment, login, real model call, front-end wiring, profile transmission, `
 
 ## Going live later — owner steps
 
-1. Decide the model (recommend testing Haiku 5.5 first: it is much cheaper; Sonnet 5.6 is the quality baseline), daily 10/50 limits, permitted origins, Free-mode availability, and keeping the profile out.
-2. Create Cloudflare and Anthropic accounts; use `wrangler login`, create the Worker/Durable Object, and deploy only when the owner is ready.
-3. Set `ANTHROPIC_API_KEY` and a long random `HASH_SALT` as platform secrets; set `MOCK_MODEL=0` and the live allowed origin.
-4. Recheck model availability, thinking behavior, and current prices; set provider/workspace spending limits and alerts, keep auto-reload off, and test the kill switch.
-5. Make a synthetic real-model test before wiring the Worker URL into the front end; disclose that feedback sends question/transcript to the Worker and Anthropic.
+1. **Not yet run:** create Cloudflare and Anthropic accounts, then from `worker/` run `npx wrangler login`.
+2. **Not yet run:** while `worker/wrangler.toml` still has `MOCK_MODEL = "1"` in its `[vars]` block, run `npx wrangler deploy`. Test `/health` and one synthetic `/feedback` request. This is free and checks the deployed Durable Object, CORS, and limits before a provider key is present.
+3. **Not yet run:** in the Anthropic Console, add only US$5 prepaid credit, turn auto-reload off, and set a monthly spend limit if the Console offers one. Do this before the first real request.
+4. **Not yet run:** run `openssl rand -hex 32`, then paste that result only into the `HASH_SALT` prompt from `npx wrangler secret put HASH_SALT`. Put the provider key only into the prompt from `npx wrangler secret put ANTHROPIC_API_KEY`. Never put either secret in a file or chat.
+5. **Not yet run:** edit the `[vars]` block in `worker/wrangler.toml`: set `MOCK_MODEL = "0"` and `ALLOWED_ORIGINS = "<published page origin>"`, then run `npx wrangler deploy`. These settings belong in the file: a change made in the Cloudflare dashboard is overwritten by the next deploy.
+6. **Not yet run:** send one synthetic real request, not personal practice content, then check spend in the Anthropic Console.
+7. **Not yet run:** set the deployed Worker address in the empty default at `src/app.js:105`, rebuild `dist/`, and disclose the service path to users.
+8. **Not yet run:** to stop feedback immediately, set `FEEDBACK_KILL_SWITCH = "1"` in the `[vars]` block of `worker/wrangler.toml` and run `npx wrangler deploy`. A dashboard change can also stop it, but the next deploy overwrites that dashboard value; set it back to `"0"` there when ready.
