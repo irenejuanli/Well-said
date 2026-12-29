@@ -23,7 +23,7 @@ npm run dev
 
 `MOCK_MODEL=1` is the local default and makes no network call. The server uses port 8787, never port 8000. Try it with an allowed origin:
 
-To try the page locally, run `npm run dev` here, serve the repository `dist/` on port 8000, set `window.WELL_SAID_FEEDBACK_SERVICE_URL` to `http://localhost:8787`, and create the git-ignored `worker/.dev.vars` with `ALLOWED_ORIGINS=http://localhost:8000,http://localhost:8787,http://localhost:8788`. Leave the committed constant empty.
+To try the page locally, run `npm run dev` here, serve the repository `dist/` on port 8000, set `window.WELL_SAID_FEEDBACK_SERVICE_URL` to `http://localhost:8787`, and create the git-ignored `worker/.dev.vars` with `ALLOWED_ORIGINS=http://localhost:8000,http://localhost:8787,http://localhost:8788`.
 
 ```sh
 curl http://localhost:8787/health
@@ -97,5 +97,5 @@ Deployed address: `https://well-said-feedback.well-said-feedback-worker.workers.
 4. **Run 2026-12-28:** store the two secrets, never in a file or chat. `HASH_SALT` was set with `openssl rand -hex 32 | npx wrangler secret put HASH_SALT`. `ANTHROPIC_API_KEY` was stored by the owner as a Secret through the Cloudflare dashboard; `npx wrangler secret put ANTHROPIC_API_KEY` is the command-line alternative. `npx wrangler secret list` shows both names.
 5. **Run 2026-12-28:** edit the `[vars]` block in `worker/wrangler.toml`: set `MOCK_MODEL = "0"` and `ALLOWED_ORIGINS = "<published page origin>"`, then run `npx wrangler deploy`. These settings belong in the file: a change made in the Cloudflare dashboard is overwritten by the next deploy. Result: `/health` reports `"mock":false`; a request from a disallowed origin returned 403 `ORIGIN_NOT_ALLOWED`.
 6. **Partly run 2026-12-28:** send one synthetic real request, not personal practice content, then check spend in the Anthropic Console. One synthetic Haiku request returned 200 with a five-part reply. **Not yet run:** cost confirmed in the Anthropic Console (the response carries no usage or cost fields).
-7. **Not yet run:** set the deployed Worker address in the empty default at `src/app.js:105`, rebuild `dist/`, and disclose the service path to users.
+7. **Run 2026-12-28:** set the deployed Worker address as the default at `src/app.js:104`, rebuild `dist/`, and disclose the service path to users.
 8. **Not yet run:** rate limits and the kill switch have not been exercised on the deployed Worker. To stop feedback immediately, set `FEEDBACK_KILL_SWITCH = "1"` in the `[vars]` block of `worker/wrangler.toml` and run `npx wrangler deploy`. A dashboard change can also stop it, but the next deploy overwrites that dashboard value; set it back to `"0"` there when ready.

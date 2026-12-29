@@ -7,7 +7,7 @@ Compiled on 2026-12-28 from the working session that built Well Said. Items belo
 - **Early conversation detail.** The session that built the speaking module (mid to late December 2026) was long and was partly compacted into a summary. Decisions are recorded here as summarized; exact wording of some early feedback is lost.
 - **Other chats and projects.** Anything discussed in separate Claude conversations, ChatGPT, Orca, Codex or elsewhere was not visible.
 - **Data in users' browsers.** Well Said stores practice in each browser's `localStorage`. Nothing anyone (including the owner) practiced in the standalone app could be read from here. Export it from the app (**History › Export backup**) and add it yourself if wanted.
-- **Deployment state.** Whether the GitHub repository and GitHub Pages site exist yet, the GitHub username and the live URL are unknown. README still has `<your-username>` placeholders.
+- **Deployment state.** Whether the GitHub repository and GitHub Pages site exist yet is unknown. The GitHub username is `irenejuanli`; the planned address is in `README.md`.
 - **Real-device testing.** Microphone dictation, speech playback and Premium voices were tested by the owner on her Mac, not here. Automated checks ran in headless Chromium with mocked voices and typed answers.
 - **User feedback beyond the owner.** No classmates or outside testers had tried it yet.
 
@@ -20,6 +20,6 @@ Compiled on 2026-12-28 from the working session that built Well Said. Items belo
 
 ## Available elsewhere, not copied
 
-- Design canvas "Answer First design options" (Claude Design): https://claude.ai/artifact/YbsTX4DtErQfMCN8Wf4Wx3. Its source files are in `design/canvas/`.
-- Preview of the app as a Claude artifact: https://claude.ai/artifact/MZ8u9qhpRWCaK6gSzoM6MZ (owner-only).
-- Original dashboard: https://claude.ai/artifact/EZNPJKZk5SPJZ6WzenxGjE (owner-only).
+- Design canvas "Answer First design options" (Claude Design). Its source files are in `design/canvas/`.
+- Preview of the app as a Claude artifact (owner-only).
+- Original dashboard (owner-only).

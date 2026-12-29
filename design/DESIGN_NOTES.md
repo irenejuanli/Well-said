@@ -14,6 +14,6 @@ Watercolor meadow scene (inline SVG with `feTurbulence`/`feDisplacementMap` for 
 | `Meadow.dc.html` | D · Watercolor meadow: the style that shipped |
 | `Fonts.dc.html` | Six font pairings; owner chose #2 Caveat + Nunito |
 
-Layout direction is still open (`DECISIONS.md` D13). Screenshots in `design/screenshots/`. Live canvas (owner-only): https://claude.ai/artifact/YbsTX4DtErQfMCN8Wf4Wx3
+Layout direction is still open (`DECISIONS.md` D13). Screenshots in `design/screenshots/`. The live canvas is owner-only.
 
 The `.dc.html` files need the Claude Design runtime (`support.js`) to render; treat them as reference markup outside it.
