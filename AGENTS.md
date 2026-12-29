@@ -49,7 +49,6 @@ Rules for all of them:
 | `content/` | Frameworks and question banks (generated), plus hand-written drafts named `*-draft.md`. |
 | `prompts/` | Feedback and auto-pause prompts, with the output contract. |
 | `design/` | Design canvas sources (`.dc.html`, Claude Design format) and screenshots. Reference only. |
-| `legacy/` | Original Claude-dashboard speaking module. Reference only; do not run or delete. |
 | `data/private/` | Owner's personal practice data. Git-ignored. Never commit, print in logs, or use as test fixtures. |
 | `docs/` | Architecture, running, deployment, back-end plan, competitors, missing context. |
 

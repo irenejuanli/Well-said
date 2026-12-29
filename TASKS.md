@@ -7,7 +7,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback is deployed (D38, D39).
 
 - [ ] [Owner] Point Orca at `well-said/` (not the parent `Well-Said/`) so `AGENTS.md` and `CLAUDE.md` load.
-- [ ] [Owner] Before the repo goes public, decide: keep `legacy/` (its questions are specific to the owner), the three claude.ai links in `docs/`, the name in `LICENSE`, and which email appears on commits.
+- [ ] [Owner] Before the repo goes public, decide which email appears on commits.
 - [ ] [Owner] The 40 impromptu topics are approved (D35). Still open: whether finance topics keep their own list or are mixed into the other three (D28).
 - [ ] [Owner] Confirm Claude's proposal on "Copy prompt" (owner asked for one, 2026-12-28): leave it unchanged now; bring back-end steps 1–3 forward to right after the v1.0 launch; once `/feedback` works, "Get feedback" uses it by default and Copy prompt shows only as a fallback when the Worker is down or the daily limit is reached.
 - [ ] [Owner] Settings "About you" placeholder text ships publicly. Keep it or replace with a neutral example.
@@ -18,9 +18,8 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 ## v1.0 launch (owner)
 
 - [ ] Test on Mac/Chrome: dictation, Premium voice ranked first, Shadow by phrase, Export backup.
-- [ ] Rewrite README's first-person paragraph in her own words.
+- [x] Rewrite README's first-person paragraph in her own words (approved introduction added 2026-12-28).
 - [ ] Create GitHub repo `well-said` (public), upload `dist/index.html` as `index.html`, plus `README.md` and `LICENSE`; enable Pages (main, root). Steps: `docs/DEPLOY_GITHUB_PAGES.md`.
-- [ ] Replace `<your-username>` in README with the GitHub username.
 - [ ] Import `data/private/my-practice-backup.json` in the deployed app (Settings › Import data). Review the Merge or Replace preview; Replace saves a backup first, and Merge may do so when the history cap removes entries.
 - [ ] Share with 3–5 classmates and note what confuses them.
 
@@ -32,7 +31,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Any] Clear the shadowing gap timer on Stop (`pause()` in `play()`).
 - [ ] [Any] Accessibility pass: contrast of muted text on the watercolor background, focus order in dialogs, `aria-live` for the countdown.
 - [ ] [Any] Refresh `design/screenshots/` (older than the current footer and labels); fix "about 1 words" in `prompts/feedback-prompt.md`.
-- [ ] [Any] Deployed feedback Worker, still open: confirm the cost of the first real request in the Anthropic Console; exercise rate limits and the kill switch on the deployed Worker; set the Worker address in `src/app.js` and rebuild `dist/` (`worker/README.md` › Going live, steps 6–8).
+- [ ] [Any] Deployed feedback Worker, still open: confirm the cost of the first real request in the Anthropic Console; exercise rate limits and the kill switch on the deployed Worker (`worker/README.md` › Going live, steps 6 and 8).
 - [ ] [Any] With the back end: punctuate the dictated transcript with the model, keeping every word (same `plain()` check as auto pauses).
 - [ ] [Any] After the back end: impromptu speaking, mock interview, avatar interviewer (PRD P8–P10, `ROADMAP.md` v2.1). Requirements still to be written with the owner.
 
@@ -55,3 +54,5 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - 2026-12-28 [Claude] Interface fixes and dictation, merged into `main`: Start moved up, toast moved, phone Settings button, dictation joins chunks without app-added punctuation (ordinary chunk-start capital normalization; meaning-based punctuation waits for the back end, D31), default model id `claude-sonnet-5-6` (old default migrated). Smoke test extended.
 - 2026-12-28 [Claude] Back-end deployment (D39): feedback Worker deployed to Cloudflare, first in mock mode, then in real mode with `claude-haiku-5-5`. One synthetic real request returned 200 with a five-part reply; a disallowed origin returned 403. Address and remaining steps: `worker/README.md` › Going live.
 - 2026-12-28 [Codex] Safe import, reviewed and merged into `main`: validates backups, previews additions and conflicts, merges safely (stored model answer wins) or offers a snapshot before data is removed (D36).
+- 2026-12-28 [Codex] Publication preparation: added the MIT license, README introduction and GitHub username; removed `legacy/`; connected the page to the deployed feedback service and rebuilt `dist/` (D40).
+- 2026-12-28 [Owner] Owner-only Claude artifact links removed before publication (D41).

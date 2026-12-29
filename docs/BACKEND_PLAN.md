@@ -1,4 +1,4 @@
-# Back-end plan (not started)
+# Back-end plan (steps 1–3 done and deployed; D39; details in `worker/README.md`)
 
 Goal: feedback (and later natural voices) for users without their own API key, at a cost the owner controls.
 

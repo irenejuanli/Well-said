@@ -101,8 +101,7 @@ const LIMITS = [[60, '60 sec'], [90, '90 sec'], [120, '2 min'], [180, '3 min']];
 
 /* ---------- storage ---------- */
 const KEY = 'answerFirst.v1';
-// Set only when the owner deploys the Worker. Empty keeps the existing Copy prompt path.
-const FEEDBACK_SERVICE_URL = window.WELL_SAID_FEEDBACK_SERVICE_URL || '';
+const FEEDBACK_SERVICE_URL = window.WELL_SAID_FEEDBACK_SERVICE_URL || 'https://well-said-feedback.well-said-feedback-worker.workers.dev';
 const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-6', lang: 'en', profile: '', voice: '', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
 let D = load();
 function load() {
@@ -587,7 +586,7 @@ function practice() {
         h('button', { class: 'btn', type: 'button', text: 'Paste feedback', onclick: pasteFeedback }),
         h('button', { class: 'btn', type: 'button', text: 'Try again', onclick: () => { if (sh.on) shStop(); syncHistory(); st.state = 'idle'; render(); } }),
         h('button', { class: 'btn', type: 'button', text: 'Save my answer as model', onclick: () => editAnswer(st.cur, st.text.trim()) })),
-      !set.apiKey.trim() ? h('p', { class: 'note', text: FEEDBACK_SERVICE_URL ? 'Built-in feedback sends your question and answer text to the Well Said service and Anthropic; your text is not stored there.' : 'No API key: press “Copy prompt”, paste it into Claude or ChatGPT, and paste the reply back with “Paste feedback”.' }) : null,
+      !set.apiKey.trim() ? h('p', { class: 'note', text: FEEDBACK_SERVICE_URL ? 'Built-in feedback sends your question and answer text to the Well Said service and Anthropic. The Well Said service does not store them; Anthropic handles them under its API terms.' : 'No API key: press “Copy prompt”, paste it into Claude or ChatGPT, and paste the reply back with “Paste feedback”.' }) : null,
       st.fb ? h('div', { class: 'fb', text: st.fb }) : st.fbState === 'run' ? h('div', { class: 'fb', text: 'Reading your answer…' }) : null,
       rw ? h('div', { class: 'row' }, h('button', { class: 'btn sm pri', type: 'button', text: ans(st.cur) ? 'Replace model answer with the rewrite' : 'Save the rewrite as model answer', onclick: () => editAnswer(st.cur, rw) })) : null,
       answerBox(st.cur));

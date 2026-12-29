@@ -1,12 +1,12 @@
 # Well Said
 
+Hi, I'm Irene. English is my second language, and I built Well Said because I wanted a place to practice speaking clearly under time pressure: answer first, then context, then a question. I'm not a software engineer. I designed the product and directed AI coding agents to build it, reviewing and testing every step myself. It's free to try, and I'd love your feedback.
+
 *A calm coach for clear, confident speaking.*
 
 A browser-based speaking coach for interviews, presentations and everyday workplace conversations. It trains three habits that make a speaker sound sure of their judgment: **pause before you speak, lead with the answer, and take a clear position.**
 
-> Draft, to be rewritten by the owner: I built it while preparing for finance interviews in a second language. I knew what I wanted to say, but under pressure I explained my reasoning before my conclusion and filled the silence with "I think" and "it depends". This tool makes those habits visible and gives me a structured way to fix them.
-
-**Live demo:** not deployed yet. Planned address: `https://<your-username>.github.io/well-said/`
+**Live demo:** not deployed yet. Planned address: `https://irenejuanli.github.io/well-said/`
 
 ## What it does
 
@@ -34,7 +34,6 @@ Most AI speaking coaches score *how* you sound: pace, filler words, tone. Well S
 | `prompts/` | AI coaching prompts and output contract |
 | `design/` | Design explorations and screenshots |
 | `docs/` | Architecture, running, deployment, back-end plan, competitors, missing context |
-| `legacy/` | Original Claude-dashboard version (reference) |
 | `tests/e2e/` | Playwright smoke test |
 | `scripts/` | Build and content-export scripts |
 | `data/` | Notes on personal practice data, which is kept out of the repository |
@@ -55,11 +54,11 @@ Open `dist/index.html` in Chrome, or serve it: `cd dist && python3 -m http.serve
 
 ## Planned
 
-Feedback without your own key (a small back end), then impromptu speaking and a mock interview with follow-up questions. See `ROADMAP.md`.
+Impromptu speaking and a mock interview with follow-up questions. See `ROADMAP.md`.
 
 ## Privacy
 
-No server. Answers, history and settings live in your browser's `localStorage`. An API key, if you add one, stays in your browser and is sent only to `api.anthropic.com`; exported backups leave it out.
+Practice data stays in your browser's `localStorage`. Built-in feedback sends your question and answer text to the Well Said service and Anthropic. The Well Said service does not store them; Anthropic handles them under its API terms. Your optional profile is not sent to it. You can instead use your own Anthropic key, which stays in your browser and is sent only to `api.anthropic.com`, or use Copy prompt; exported backups leave the key out.
 
 ## Design
 
@@ -76,4 +75,4 @@ Independent practice tool, not affiliated with any of these authors.
 
 ## License
 
-MIT
+[MIT License](LICENSE).

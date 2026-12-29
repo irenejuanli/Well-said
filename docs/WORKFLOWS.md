@@ -8,9 +8,8 @@ No custom skills, agents or automations were created for Well Said. What exists:
 | Content export (frameworks, question banks) | `scripts/export_content.js` | Use as is. |
 | Smoke test (Playwright) | `tests/e2e/smoke.mjs` | Use as is; add cases as features grow. |
 | Visual checks | Screenshots taken in headless Chromium during development | Recreate with the smoke test's screenshot output. |
-| Claude artifact preview | https://claude.ai/artifact/MZ8u9qhpRWCaK6gSzoM6MZ (owner-only) | Optional. Refresh by publishing `dist/index.html`; mic, downloads and clipboard are blocked there. |
-| Design canvas (Claude Design) | https://claude.ai/artifact/YbsTX4DtErQfMCN8Wf4Wx3, sources in `design/canvas/` | Reference. |
-| Original dashboard module | Claude artifact "Next step", code in `legacy/` | Reference. Uses Claude runtime capabilities (dictation, sample, tts, db). |
+| Claude artifact preview | Owner-only artifact | Optional. Refresh by publishing `dist/index.html`; mic, downloads and clipboard are blocked there. |
+| Design canvas (Claude Design) | Owner-only canvas; sources in `design/canvas/` | Reference. |
 
 The owner's other Claude automations (for example a scheduled LinkedIn-to-dashboard sync) belong to the job-search dashboard, not to Well Said, and are not included.
 

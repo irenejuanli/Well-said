@@ -43,8 +43,6 @@ The owner describes the product's scope as spoken English, mock interviews, impr
 
 | 2026-12-28 | Migrated from Claude Projects into Orca. Local git repository created; Node installed; smoke test passing. Impromptu speaking, mock interview and avatar interviewer added to the roadmap (D24–D26). |
 
-The original dashboard code is in `legacy/`.
-
 ## Why it exists (portfolio angle)
 
 Most AI speaking coaches (Yoodli, Poised, Orai) score *how* you sound: pace, filler words, tone. Well Said focuses on *what you say first* and turns feedback into a rehearsed answer. It needs no account, keeps data in the browser, and is free and open source. As a portfolio piece it shows product judgment (a specific problem for a specific user), AI prompt design, and privacy-by-design.
@@ -52,8 +50,8 @@ Most AI speaking coaches (Yoodli, Poised, Orai) score *how* you sound: pace, fil
 ## Where things stand (2026-12-28)
 
 - **Front end:** complete. Smoke test passes in headless Chromium with mocked voices and typed input. Microphone dictation and real voices were tested only by the owner on her Mac, before the migration.
-- **Repository:** local git only, branch `main`. Nothing pushed. Not deployed; the GitHub username and live URL are unknown.
-- **Back end:** local mock Worker and optional front-end path built; deployment and real provider calls are not started. Feedback still supports Copy prompt and a user's own Anthropic key; cloud text-to-speech remains later (`docs/BACKEND_PLAN.md`).
+- **Repository:** local git repository. GitHub username: `irenejuanli`; the planned Pages address is in `README.md`. Whether the repository and Pages site are publicly live is unknown.
+- **Back end:** feedback Worker deployed in real mode at the address recorded in `worker/README.md`; the page defaults to it, while Copy prompt and a user's own Anthropic key remain available. Cloud text-to-speech remains later (`docs/BACKEND_PLAN.md`).
 - **Planned after the back end:** impromptu speaking, mock interview with up to two follow-up questions, avatar interviewer (`ROADMAP.md` v2.1).
 - **No users yet** besides the owner.
 

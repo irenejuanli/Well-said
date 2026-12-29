@@ -15,6 +15,8 @@ Entries D1–D8 come from the original dashboard work; their wording is summariz
 
 | # | Decision | Why / owner's words |
 |---|---|---|
+| D41 | Remove the six owner-only Claude artifact links before publication, while keeping the surrounding descriptions. | Owner decision relayed by the coordinator, 2026-12-28. |
+| D40 | The project uses the MIT license under the name Irene Li. The approved first-person README introduction is public; `legacy/` is removed before publication; the page defaults to the deployed feedback service. | Owner approved these publication-preparation changes, 2026-12-28. |
 | D39 | The back end is live in real mode on Cloudflare with `claude-haiku-5-5` (D34). Browser requests are accepted only from `https://irenejuanli.github.io`. Replaces D33's mock-only limit. | Owner approved deploying, one real test request, and "commit and merge" of the configuration, 2026-12-28, relayed by the coordinator. |
 | D38 | Feedback uses a saved own Anthropic key first; otherwise, when configured, it uses the built-in Worker. The optional About you profile is not sent through the built-in service. | Owner approved connecting the page to `/feedback`, 2026-12-28. |
 | D37 | Coordination: decisions are made in the WELL-SAID bot chat. Each task is merged into `main` as soon as it has passed review and is committed. Merges are local; pushing and publishing still need the owner's say-so (`AGENTS.md`). | Owner's decision, 2026-12-28, relayed by the coordinator; her exact words are not recorded here. |
