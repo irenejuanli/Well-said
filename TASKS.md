@@ -4,7 +4,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Waiting for the owner's decision
 
-- [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback is built locally with mock replies (D33, D38); deployment waits for her approval.
+- [ ] [Owner] Natural voice needs the back end and a text-to-speech provider account (D29); provider not chosen. One-click feedback is deployed (D38, D39).
 
 - [ ] [Owner] Point Orca at `well-said/` (not the parent `Well-Said/`) so `AGENTS.md` and `CLAUDE.md` load.
 - [ ] [Owner] Before the repo goes public, decide: keep `legacy/` (its questions are specific to the owner), the three claude.ai links in `docs/`, the name in `LICENSE`, and which email appears on commits.
@@ -23,7 +23,6 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] Replace `<your-username>` in README with the GitHub username.
 - [ ] Import `data/private/my-practice-backup.json` in the deployed app (Settings › Import data). Review the Merge or Replace preview; Replace saves a backup first, and Merge may do so when the history cap removes entries.
 - [ ] Share with 3–5 classmates and note what confuses them.
-- [ ] Create a Cloudflare account when ready to start the back end.
 
 ## Engineering
 
@@ -33,7 +32,7 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Any] Clear the shadowing gap timer on Stop (`pause()` in `play()`).
 - [ ] [Any] Accessibility pass: contrast of muted text on the watercolor background, focus order in dialogs, `aria-live` for the countdown.
 - [ ] [Any] Refresh `design/screenshots/` (older than the current footer and labels); fix "about 1 words" in `prompts/feedback-prompt.md`.
-- [ ] [Any] Back end steps 1–3 (`docs/BACKEND_PLAN.md`). **In progress** on branch `task/backend-feedback`: Cloudflare Worker in `worker/`, mock replies only, no paid API calls and no deployment until the owner approves (D33). Budget D32, pilot model D34.
+- [ ] [Any] Deployed feedback Worker, still open: confirm the cost of the first real request in the Anthropic Console; exercise rate limits and the kill switch on the deployed Worker; set the Worker address in `src/app.js` and rebuild `dist/` (`worker/README.md` › Going live, steps 6–8).
 - [ ] [Any] With the back end: punctuate the dictated transcript with the model, keeping every word (same `plain()` check as auto pauses).
 - [ ] [Any] After the back end: impromptu speaking, mock interview, avatar interviewer (PRD P8–P10, `ROADMAP.md` v2.1). Requirements still to be written with the owner.
 
@@ -54,4 +53,5 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - 2026-12-28 [Owner] Impromptu speaking, mock interview and avatar interviewer added to the roadmap (D24–D26).
 - 2026-12-28 [Claude] Knowledge files reorganized with rules for agents (D27).
 - 2026-12-28 [Claude] Interface fixes and dictation, merged into `main`: Start moved up, toast moved, phone Settings button, dictation joins chunks without app-added punctuation (ordinary chunk-start capital normalization; meaning-based punctuation waits for the back end, D31), default model id `claude-sonnet-5-6` (old default migrated). Smoke test extended.
+- 2026-12-28 [Claude] Back-end deployment (D39): feedback Worker deployed to Cloudflare, first in mock mode, then in real mode with `claude-haiku-5-5`. One synthetic real request returned 200 with a five-part reply; a disallowed origin returned 403. Address and remaining steps: `worker/README.md` › Going live.
 - 2026-12-28 [Codex] Safe import, reviewed and merged into `main`: validates backups, previews additions and conflicts, merges safely (stored model answer wins) or offers a snapshot before data is removed (D36).

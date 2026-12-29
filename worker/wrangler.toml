@@ -11,4 +11,5 @@ tag = "v1"
 new_sqlite_classes = ["FeedbackCounter"]
 
 [vars]
-MOCK_MODEL = "1"
+MOCK_MODEL = "0"
+ALLOWED_ORIGINS = "https://irenejuanli.github.io"

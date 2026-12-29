@@ -85,15 +85,17 @@ This is still not authentication: a campus may share one IP, rotating IPs can ev
 
 ## Not done
 
-No deployment, login, real model call, front-end wiring, profile transmission, `/speak`, or account/storage system is included. The optional “About you” profile remains out for privacy. `docs/BACKEND_PLAN.md` and `TASKS.md` remain unchanged because this task owns only `worker/`.
+No profile transmission, `/speak`, or account/storage system is included; deployment status is in the next section. The optional “About you” profile remains out for privacy. `docs/BACKEND_PLAN.md` and `TASKS.md` remain unchanged because this task owns only `worker/`.
 
-## Going live later — owner steps
+## Going live — owner steps and status
 
-1. **Not yet run:** create Cloudflare and Anthropic accounts, then from `worker/` run `npx wrangler login`.
-2. **Not yet run:** while `worker/wrangler.toml` still has `MOCK_MODEL = "1"` in its `[vars]` block, run `npx wrangler deploy`. Test `/health` and one synthetic `/feedback` request. This is free and checks the deployed Durable Object, CORS, and limits before a provider key is present.
-3. **Not yet run:** in the Anthropic Console, add only US$5 prepaid credit, turn auto-reload off, and set a monthly spend limit if the Console offers one. Do this before the first real request.
-4. **Not yet run:** run `openssl rand -hex 32`, then paste that result only into the `HASH_SALT` prompt from `npx wrangler secret put HASH_SALT`. Put the provider key only into the prompt from `npx wrangler secret put ANTHROPIC_API_KEY`. Never put either secret in a file or chat.
-5. **Not yet run:** edit the `[vars]` block in `worker/wrangler.toml`: set `MOCK_MODEL = "0"` and `ALLOWED_ORIGINS = "<published page origin>"`, then run `npx wrangler deploy`. These settings belong in the file: a change made in the Cloudflare dashboard is overwritten by the next deploy.
-6. **Not yet run:** send one synthetic real request, not personal practice content, then check spend in the Anthropic Console.
+Deployed address: `https://well-said-feedback.well-said-feedback-worker.workers.dev`. Since 2026-12-28 it runs in real mode (`MOCK_MODEL = "0"`, default model `claude-haiku-5-5`) and accepts browser requests only from `https://irenejuanli.github.io`. The local examples and defaults earlier in this file describe local development.
+
+1. **Run 2026-12-28:** create Cloudflare and Anthropic accounts, then from `worker/` run `npx wrangler login`.
+2. **Run 2026-12-28:** while `worker/wrangler.toml` still has `MOCK_MODEL = "1"` in its `[vars]` block, run `npx wrangler deploy`. Test `/health` and one synthetic `/feedback` request. This is free and checks the deployed Durable Object and CORS before a provider key is present. Result: both returned 200 with the mock reply. Limits were not exercised.
+3. **Partly confirmed:** in the Anthropic Console, add only US$5 prepaid credit, turn auto-reload off, and set a monthly spend limit if the Console offers one. Do this before the first real request. The owner confirmed auto-reload is off; the credit amount and any spend limit are not recorded here.
+4. **Run 2026-12-28:** store the two secrets, never in a file or chat. `HASH_SALT` was set with `openssl rand -hex 32 | npx wrangler secret put HASH_SALT`. `ANTHROPIC_API_KEY` was stored by the owner as a Secret through the Cloudflare dashboard; `npx wrangler secret put ANTHROPIC_API_KEY` is the command-line alternative. `npx wrangler secret list` shows both names.
+5. **Run 2026-12-28:** edit the `[vars]` block in `worker/wrangler.toml`: set `MOCK_MODEL = "0"` and `ALLOWED_ORIGINS = "<published page origin>"`, then run `npx wrangler deploy`. These settings belong in the file: a change made in the Cloudflare dashboard is overwritten by the next deploy. Result: `/health` reports `"mock":false`; a request from a disallowed origin returned 403 `ORIGIN_NOT_ALLOWED`.
+6. **Partly run 2026-12-28:** send one synthetic real request, not personal practice content, then check spend in the Anthropic Console. One synthetic Haiku request returned 200 with a five-part reply. **Not yet run:** cost confirmed in the Anthropic Console (the response carries no usage or cost fields).
 7. **Not yet run:** set the deployed Worker address in the empty default at `src/app.js:105`, rebuild `dist/`, and disclose the service path to users.
-8. **Not yet run:** to stop feedback immediately, set `FEEDBACK_KILL_SWITCH = "1"` in the `[vars]` block of `worker/wrangler.toml` and run `npx wrangler deploy`. A dashboard change can also stop it, but the next deploy overwrites that dashboard value; set it back to `"0"` there when ready.
+8. **Not yet run:** rate limits and the kill switch have not been exercised on the deployed Worker. To stop feedback immediately, set `FEEDBACK_KILL_SWITCH = "1"` in the `[vars]` block of `worker/wrangler.toml` and run `npx wrangler deploy`. A dashboard change can also stop it, but the next deploy overwrites that dashboard value; set it back to `"0"` there when ready.
