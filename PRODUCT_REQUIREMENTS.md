@@ -21,7 +21,7 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | P3 | Each framework has its own question bank; users can add and remove their own questions; "Random question". | ✅ |
 | P4 | Timer: 60 s, 90 s, 2 min, 3 min. Switching framework sets its default (STAR 2 min; Present–Past–Future and SCQA 90 s; others 60 s). | ✅ |
 | P5 | Optional 3-second "don't speak yet, decide your first sentence" countdown with "Ready, start" and "Cancel". On by default. | ✅ |
-| P6 | Live speech-to-text while recording; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. | ✅ (Chrome/Edge best) |
+| P6 | Live speech-to-text while recording; "Type instead" fallback; auto-stop at the time limit; transcript editable afterwards. Dictation adds no punctuation: finalized chunks join with spaces and keep recognizer punctuation; ordinary chunk-start words may be lowercased to avoid Chrome's false mid-sentence capitals. | ✅ (Chrome/Edge best) |
 | P7 | Instant checks after an answer: duration, words, words per minute; first sentence shown against the framework's label; filler counts; softener counts in PRO. | ✅ |
 | P8 | **Impromptu speaking mode:** 20-second preparation countdown, then 60 seconds or 2 minutes to speak; four topic groups (finance and markets, workplace, behavioral, opinions and warm-ups); draft bank in `content/impromptu-topics-draft.md`. Needs the back end. `DECISIONS.md` D24–D26. | ⬜ |
 | P9 | **Mock interview mode:** interviewer asks at most two follow-up questions based on the answer. Needs the back end. | ⬜ |
@@ -57,7 +57,7 @@ Non-goals for now: live meeting overlays, accent or pronunciation scoring, team 
 | D1 | Everything in `localStorage` under key `answerFirst.v1` (keep this key: existing users' data depends on it). | ✅ |
 | D2 | History of the last 200 answers with mode tag; delete single entries; save a rewrite from history. | ✅ |
 | D3 | Notice in History: data lives in this browser only, with "Export backup". | ✅ |
-| D4 | Export and import a JSON backup (key excluded); delete all data. | ✅ |
+| D4 | Export and import a JSON backup (key excluded): preview a Merge or Replace choice; Replace saves a backup first, and Merge does too if the 200-entry cap would remove stored history. Delete all data. | ✅ |
 | D5 | Accounts and sync across devices. | ⬜ deferred (see `DECISIONS.md`) |
 
 ## 6. Design
