@@ -52,6 +52,15 @@ test('global cap, rollover, kill switch, and bad configuration fail safely', asy
   assert.equal((await createWorker().fetch(make(), env({ GLOBAL_DAILY_LIMIT: '50/day' }))).status, 503);
   assert.throws(() => configFrom({ MOCK_MODEL: '0' }), /HASH_SALT/);
 });
+test('lifetime brake has its own code without Retry-After while daily limits keep it', async () => {
+  const worker = createWorker();
+  const lifetime = await worker.fetch(make(), env({ MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', LIFETIME_SPEND_CEILING_USD: '0.01' }));
+  assert.equal(lifetime.status, 503); assert.equal((await lifetime.json()).error.code, 'LIFETIME_BUDGET_EXHAUSTED'); assert.equal(lifetime.headers.get('retry-after'), null);
+  const dailyEnv = env({ GLOBAL_DAILY_LIMIT: '1' });
+  assert.equal((await worker.fetch(make(input, { ip: 'first' }), dailyEnv)).status, 200);
+  const daily = await worker.fetch(make(input, { ip: 'second' }), dailyEnv);
+  assert.equal(daily.status, 503); assert.equal((await daily.json()).error.code, 'DAILY_BUDGET_EXHAUSTED'); assert.ok(daily.headers.get('retry-after'));
+});
 test('records every reached provider attempt, parser retry, and unknown timeout conservatively', async () => {
   const counter = new CounterBinding(), real = env({ COUNTER: counter, MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', LIFETIME_SPEND_CEILING_USD: '1' });
   let calls = 0; const worker = createWorker({ modelReply: async () => ({ reached: true, usage: { input_tokens: 10, output_tokens: 20 }, text: ++calls === 1 ? 'bad' : textFromParts({ frameworkCheck: 'yes', coachNotes: 'clear', fixes: 'a → b → why', rewrite: 'A clear answer.', nextPractice: 'Practice again.' }) }) });
@@ -62,6 +71,21 @@ test('an incomplete billed reply gets one format retry', async () => {
   const real = env({ MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', LIFETIME_SPEND_CEILING_USD: '1' }); let calls = 0;
   const worker = createWorker({ modelReply: async () => { if (++calls === 1) throw Object.assign(new Error('cut off'), { code: 'INCOMPLETE', reached: true, usage: { input_tokens: 1, output_tokens: 1 } }); return { reached: true, usage: { input_tokens: 1, output_tokens: 1 }, text: textFromParts({ frameworkCheck: 'yes', coachNotes: 'clear', fixes: 'a → b → why', rewrite: 'A clear answer.', nextPractice: 'Practice again.' }) }; } });
   assert.equal((await worker.fetch(make(), real)).status, 200); assert.equal(calls, 2);
+});
+test('a failed settle after a paid reply returns feedback and keeps its reservation charged', async () => {
+  const counter = new CounterBinding(), storage = counter.object.ctx.storage, put = storage.put.bind(storage), get = storage.get.bind(storage); let failSettle = false;
+  storage.get = async key => { const value = await get(key); return value && structuredClone(value); };
+  storage.put = async (...args) => { if (failSettle) throw Error('storage unavailable'); return put(...args); };
+  const real = env({ COUNTER: counter, MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', LIFETIME_SPEND_CEILING_USD: '1' });
+  const worker = createWorker({ modelReply: async () => { failSettle = true; return { reached: true, usage: { input_tokens: 1, output_tokens: 1 }, text: textFromParts({ frameworkCheck: 'yes', coachNotes: 'clear', fixes: 'a → b → why', rewrite: 'A clear answer.', nextPractice: 'Practice again.' }) }; } });
+  assert.equal((await worker.fetch(make(), real)).status, 200);
+  const state = await storage.get('state'); assert.equal(state.spent, 0); assert.equal(state.pending, configFrom(real).reservationCost); assert.equal(Object.keys(state.reservations).length, 1);
+});
+test('Worker sanitizes prompt delimiters while ordinary input still matches the front-end prompt', async () => {
+  const prompts = [], worker = createWorker({ modelReply: async (_, __, prompt) => { prompts.push(prompt); return { reached: true, usage: { input_tokens: 1, output_tokens: 1 }, text: textFromParts({ frameworkCheck: 'yes', coachNotes: 'clear', fixes: 'a → b → why', rewrite: 'A clear answer.', nextPractice: 'Practice again.' }) }; } });
+  assert.equal((await worker.fetch(make(), env())).status, 200); assert.equal(prompts[0], buildPrompt(input));
+  const unsafe = { ...input, question: 'What should\nwe do?', transcript: 'I said """do this""" first.' };
+  assert.equal((await worker.fetch(make(unsafe), env())).status, 200); assert.ok(prompts[1].includes('Question: What should we do?')); assert.ok(prompts[1].includes('I said “”“do this“”“ first.')); assert.equal(prompts[1].includes('I said """do this""" first.'), false);
 });
 test('streamed cap, content type, malformed JSON, CORS, routes, and preflight are safe', async () => {
   const worker = createWorker(), local = env();
@@ -77,6 +101,11 @@ test('Anthropic request has server controls and no secret in errors', async () =
   await callAnthropic('prompt', config, async (_, init) => { request = init; return new Response(JSON.stringify({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn' })); });
   assert.equal(request.headers['x-api-key'], 'secret'); assert.equal(JSON.parse(request.body).output_config.effort, 'low');
   await assert.rejects(() => callAnthropic('x', { ...config, apiKey: '' }), error => !String(error).includes('secret'));
+});
+test('unbilled provider rejection is not charged and body abort is a timeout', async () => {
+  const config = configFrom({ MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', ALLOWED_ORIGINS: 'http://localhost:8787' });
+  await assert.rejects(() => callAnthropic('x', config, async () => new Response('{}', { status: 401 })), error => error.code === 'UPSTREAM' && !error.reached);
+  await assert.rejects(() => callAnthropic('x', config, async () => ({ ok: true, json: async () => { throw new DOMException('aborted', 'AbortError'); } })), error => error.code === 'TIMEOUT' && error.reached);
 });
 test('a real AbortController rejection is a charged 504 timeout', async () => {
   const base = configFrom({ MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', ALLOWED_ORIGINS: 'http://localhost:8787' });
