@@ -265,7 +265,10 @@ await p3.route('http://worker.test/feedback', async route => { workerCalls++; aw
 await p3.goto(page_url); await p3.getByRole('button', { name: 'Start', exact: true }).click(); await p3.fill('#typed', 'I recommend a test.'); await p3.getByRole('button', { name: 'Done' }).click(); await p3.getByRole('button', { name: 'Get feedback', exact: true }).click(); await p3.waitForFunction(() => document.querySelector('.fb')?.textContent.includes('Rewrite'));
 if (workerCalls !== 1 || !(await p3.getByRole('button', { name: /rewrite as model answer/ }).count())) fail('built-in feedback did not render');
 await p3.locator('.more-options summary').click();
-await p3.getByRole('button', { name: 'Copy prompt', exact: true }).click(); await p3.locator('#dlg').evaluate(d => d.close());
+await p3.getByRole('button', { name: 'Copy prompt', exact: true }).click();
+// Copy prompt is async: wait for its outcome (copied toast, or the fallback dialog when the clipboard is refused) before closing.
+await p3.waitForFunction(() => document.querySelector('#dlg').open || document.querySelector('#toast').textContent.startsWith('Copied.'));
+await p3.locator('#dlg').evaluate(d => { if (d.open) d.close(); });
 await p3.unroute('http://worker.test/feedback'); await p3.route('http://worker.test/feedback', async route => { workerCalls++; await route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'RATE_LIMITED' } }) }); });
 await p3.getByRole('button', { name: 'Get feedback again', exact: true }).evaluate(b => b.click()); await p3.waitForFunction(() => document.querySelector('.feedback-state.error')?.textContent.includes('limit'));
 const persistentError = await p3.locator('.feedback-state.error').innerText();
