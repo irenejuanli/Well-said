@@ -1,6 +1,6 @@
 # Well Said feedback Worker
 
-This is the local, mock-only back end for `POST /feedback`. It accepts the six practice fields, builds the fixed coaching prompt on the server, and returns the front end's five-part text plus structured fields. It never stores or logs a question, transcript, or feedback.
+This is the deployed feedback back end for `POST /feedback` and `POST /punctuate`; its local development mode uses mocks by default. Punctuation accepts only a transcript and language, returns punctuation/capitalization/sentence breaks, and rejects a model response whose word sequence differs. It never stores or logs a question, transcript, or feedback.
 
 ## Files and local use
 
@@ -61,10 +61,11 @@ Errors are always `{"ok":false,"error":{"code":"...","message":"plain English"}}
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Only `claude-haiku-5-5` (pilot default) or `claude-sonnet-5-6`; prices are tied to the selected model. |
 | `MAX_TOKENS` | `4096` | Total thinking plus answer output cap. |
 | `MODEL_TIMEOUT_MS` | `60000` | One model-call timeout. |
-| `PER_CLIENT_DAILY_LIMIT` / `GLOBAL_DAILY_LIMIT` | `10` / `50` | UTC-day request caps. |
+| `PER_CLIENT_DAILY_LIMIT` / `GLOBAL_DAILY_LIMIT` | `10` / `50` | UTC-day feedback request caps. |
+| `PUNCTUATION_PER_CLIENT_DAILY_LIMIT` / `PUNCTUATION_GLOBAL_DAILY_LIMIT` | `20` / `100` | Separate UTC-day punctuation request caps. |
 | `LIFETIME_SPEND_CEILING_USD` | `4.50` | Conservative lifetime reserve cap. |
 | `FEEDBACK_KILL_SWITCH` | `0` | Set `1` to stop feedback. |
-| `ALLOWED_ORIGINS` | `http://localhost:8787` | Comma-separated browser origins; future GitHub Pages URL is unknown. |
+| `ALLOWED_ORIGINS` | `http://localhost:8787` | Comma-separated browser origins; production allows `https://irenejuanli.github.io`. |
 
 All numeric and flag variables are validated. A typo fails closed instead of disabling limits. Both listed models use adaptive thinking and accept `output_config.effort: low`; thinking is billed as output. A malformed reply can make one further format attempt. Every provider-reached attempt records returned token usage; a missing-usage 200, timeout, or error charges the worst single-call estimate. Authentication failures (401/403) and provider rate limits (429) are recorded as zero cost. That is this project's assumption: Anthropic's errors, rate-limit, and pricing pages checked on 2026-12-28 do not say whether failed requests are billed.
 
@@ -85,7 +86,7 @@ This is still not authentication: a campus may share one IP, rotating IPs can ev
 
 ## Not done
 
-No profile transmission, `/speak`, or account/storage system is included; deployment status is in the next section. The optional “About you” profile remains out for privacy. `docs/BACKEND_PLAN.md` and `TASKS.md` remain unchanged because this task owns only `worker/`.
+No profile transmission, `/speak`, or account/storage system is included; deployment status is in the next section. The optional “About you” profile remains out for privacy.
 
 ## Going live — owner steps and status
 

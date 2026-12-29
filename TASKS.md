@@ -30,7 +30,6 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 - [ ] [Any] Accessibility pass: contrast of muted text on the watercolor background, focus order in dialogs, `aria-live` for the countdown.
 - [ ] [Any] Refresh `design/screenshots/` (older than the current footer and labels); fix "about 1 words" in `prompts/feedback-prompt.md`.
 - [ ] [Any] Deployed feedback Worker, still open: confirm the cost of the first real request in the Anthropic Console; exercise rate limits and the kill switch on the deployed Worker (`worker/README.md` › Going live, steps 6 and 8).
-- [ ] [Any] With the back end: punctuate the dictated transcript with the model, keeping every word (same `plain()` check as auto pauses).
 - [ ] [Any] After the back end: impromptu speaking, mock interview, avatar interviewer (PRD P8–P10, `ROADMAP.md` v2.1). Requirements still to be written with the owner.
 
 ## Known issues
@@ -45,6 +44,9 @@ Open work only. How to use this file: `AGENTS.md` › Knowledge files. Tags: **[
 
 ## Done
 
+- 2026-12-29 [Claude] Release of the reviewed batch (D47): pre-release review fixed eight small faults (word and number check, own-key punctuation, dictation messages and restarts); the privacy text now names the recipients. `main` is pushed only after the deployed Worker passes one real punctuation request. Real microphones, phones, WeChat and Excel remain untested.
+- 2026-12-29 [Codex] Dictation help messages, CSV practice-history export, and wording fixes: added actionable browser/service dictation states, restart protection, CSV safety/Excel compatibility, F6 and deployed Worker wording; mocked worker and smoke tests pass. Real microphones, mobile browsers, and Excel remain untested.
+- 2026-12-29 [Codex] Dictated-transcript punctuation (D46): added local Worker and front-end paths with a preserved-word check, automatic Settings switch, separate punctuation limits and mock coverage. Worker unit tests and mocked smoke test pass; a real model and deployed service remain untested.
 - 2026-12-29 [Claude] Published (D45): `main` pushed to the owner's public repository `irenejuanli/Well-said`, replacing the earlier manual upload; site live at `https://irenejuanli.github.io/Well-said/`, served from `dist/` by a GitHub Actions workflow. How to update it: `docs/DEPLOY_GITHUB_PAGES.md`.
 - 2026-12-29 [Claude] Commit identity (D44): all commits rewritten to GitHub's noreply address before publication.
 - 2026-12-29 [Codex] Interface-review findings 1–5 before publication (D43): simplified Settings and after-answer actions, scannable feedback with a bottom retry, separate timer hints, and persistent feedback states. Mocked smoke test passes; real-device testing remains with the owner.

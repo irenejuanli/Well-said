@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createWorker, validateInput, FeedbackCounter } from '../src/index.js';
+import { createWorker, validateInput, validatePunctuationInput, FeedbackCounter } from '../src/index.js';
 import { FRAMEWORKS, MODES } from '../src/frameworks.js';
 import { buildPrompt } from '../src/prompt.js';
 import { parseReply, textFromParts } from '../src/reply.js';
@@ -13,11 +13,64 @@ class Storage { constructor() { this.data = new Map(); } async get(k) { return t
 class CounterBinding { constructor() { this.object = new FeedbackCounter({ storage: new Storage() }); } idFromName(name) { return name; } get() { return { fetch: (url, init) => this.object.fetch(new Request(url, init)) }; } }
 const input = { mode: 'acq', question: 'What should we do?', transcript: 'I recommend we test it first because the deadline is close.', secs: 55, lim: 60, lang: 'en' };
 const make = (body = input, options = {}) => new Request('http://worker.test/feedback', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost:8787', 'cf-connecting-ip': options.ip || '203.0.113.5' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+const punctInput = { transcript: 'well i think we should wait because the cost is high', lang: 'en' };
+const makePunctuation = (body = punctInput, options = {}) => new Request('http://worker.test/punctuate', { method: 'POST', headers: { 'content-type': 'application/json', origin: options.origin || 'http://localhost:8787', 'cf-connecting-ip': options.ip || '203.0.113.5' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
 const env = (extra = {}) => ({ COUNTER: new CounterBinding(), MOCK_MODEL: '1', ALLOWED_ORIGINS: 'http://localhost:8787', ...extra });
 
 test('validates all fields, types, and coupled duration', () => {
   assert.equal(validateInput(input), null);
   for (const bad of [null, [], { ...input, extra: 1 }, { ...input, mode: 'x' }, { ...input, lang: 'fr' }, { ...input, secs: 1.5 }, { ...input, secs: 61 }, { ...input, lim: 61 }, { ...input, question: '' }, { ...input, question: 'x'.repeat(1001) }, { ...input, transcript: '' }, { ...input, transcript: 'x'.repeat(8001) }, { ...input, secs: '5' }]) assert.ok(validateInput(bad));
+});
+test('validates punctuation input and returns a deterministic mock result', async () => {
+  assert.equal(validatePunctuationInput(punctInput), null);
+  for (const bad of [null, [], { ...punctInput, extra: 1 }, { transcript: '', lang: 'en' }, { transcript: 'x', lang: 'fr' }, { transcript: 'x'.repeat(8001), lang: 'en' }]) assert.ok(validatePunctuationInput(bad));
+  const response = await createWorker().fetch(makePunctuation(), env()); const data = await response.json();
+  assert.equal(response.status, 200); assert.equal(data.applied, true); assert.equal(data.text, 'Well i think we should wait because the cost is high.');
+});
+test('punctuation rejects changed words and returns the original transcript', async () => {
+  for (const text of ['Well i think we should leave because the cost is high.', 'Well i think we should wait because the cost is high. 👍', 'Well i think we should wait because the cost is high. "', 'Well i think we should wait because the cost is high. """']) {
+    const worker = createWorker({ modelReply: async () => ({ reached: false, text }) });
+    const response = await worker.fetch(makePunctuation(), env()); const data = await response.json();
+    assert.equal(response.status, 200); assert.equal(data.applied, false); assert.equal(data.text, punctInput.transcript);
+  }
+});
+test('punctuation rejects joined words, altered numbers and moved apostrophes', async () => {
+  for (const [transcript, text] of [['it is a part of it', 'It is apart of it.'], ['we grew 3.5 times', 'We grew 35 times.'], ['we grew 3.5 times', 'We grew 3,5 times.'], ['it cost 1,000', 'It cost 1000.'], ["we're were", "Were we're."], ['a cafe', 'A café.'], ['we grew 20%', 'We grew 20.']]) {
+    const worker = createWorker({ modelReply: async () => ({ reached: false, text }) });
+    const response = await worker.fetch(makePunctuation({ transcript, lang: 'en' }), env()); const data = await response.json();
+    assert.equal(data.applied, false, text); assert.equal(data.text, transcript);
+  }
+  const chinese = createWorker({ modelReply: async () => ({ reached: false, text: '我们等一下。成本太高。' }) });
+  assert.equal((await (await chinese.fetch(makePunctuation({ transcript: '我们等一下成本太高', lang: 'zh' }), env())).json()).applied, true);
+});
+test('punctuation preserves existing symbols while allowing ordinary punctuation', async () => {
+  for (const [transcript, text] of [['we grew 20%', 'We grew 20%.' ], ['$5 million is enough', '$5 million is enough!'], ['r&d should lead', 'R&D should lead.'], ['a well-known plan costs 3.5 or 1,000', 'A well-known plan costs 3.5 or 1,000.'], ["i don't know", "I don't know."], ['is it true? yes it is!', 'Is it true? Yes it is!']]) {
+    const worker = createWorker({ modelReply: async () => ({ reached: false, text }) });
+    const response = await worker.fetch(makePunctuation({ transcript, lang: 'en' }), env()); const data = await response.json();
+    assert.equal(response.status, 200); assert.equal(data.applied, true); assert.equal(data.text, text);
+  }
+});
+test('punctuation has separate limits while sharing the spend ceiling, kill switch, and origin checks', async () => {
+  const worker = createWorker(), limits = env({ PER_CLIENT_DAILY_LIMIT: '1', PUNCTUATION_PER_CLIENT_DAILY_LIMIT: '2' });
+  assert.equal((await worker.fetch(make(input, { ip: 'same' }), limits)).status, 200);
+  assert.equal((await worker.fetch(makePunctuation(punctInput, { ip: 'same' }), limits)).status, 200);
+  assert.equal((await worker.fetch(makePunctuation(punctInput, { ip: 'same' }), limits)).status, 200);
+  assert.equal((await worker.fetch(makePunctuation(punctInput, { ip: 'same' }), limits)).status, 429);
+  assert.equal((await worker.fetch(makePunctuation(punctInput, { origin: 'https://bad.example' }), env())).status, 403);
+  assert.equal((await worker.fetch(makePunctuation(), env({ FEEDBACK_KILL_SWITCH: '1' }))).status, 503);
+  assert.equal((await worker.fetch(makePunctuation(), env({ MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake', ANTHROPIC_MODEL: 'claude-sonnet-5-6', LIFETIME_SPEND_CEILING_USD: '0.01' }))).status, 503);
+});
+test('feedback and punctuation report their own limit messages', async () => {
+  const worker = createWorker(), limits = env({ PER_CLIENT_DAILY_LIMIT: '1', PUNCTUATION_PER_CLIENT_DAILY_LIMIT: '1' });
+  await worker.fetch(make(input, { ip: 'feedback' }), limits); const feedback = await worker.fetch(make(input, { ip: 'feedback' }), limits);
+  await worker.fetch(makePunctuation(punctInput, { ip: 'punctuation' }), limits); const punctuation = await worker.fetch(makePunctuation(punctInput, { ip: 'punctuation' }), limits);
+  assert.match((await feedback.json()).error.message, /feedback limit/); assert.match((await punctuation.json()).error.message, /punctuation limit/);
+});
+test('punctuation scales its cap and returns original text when the provider reaches it', async () => {
+  let request; const long = { transcript: 'word '.repeat(1599).trim(), lang: 'en' };
+  const worker = createWorker({ fetchImpl: async (_, init) => { request = JSON.parse(init.body); return new Response(JSON.stringify({ content: [], usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'max_tokens' })); } });
+  const response = await worker.fetch(makePunctuation(long), env({ MOCK_MODEL: '0', HASH_SALT: 'salt', ANTHROPIC_API_KEY: 'fake' })); const data = await response.json();
+  assert.equal(response.status, 200); assert.equal(data.applied, false); assert.equal(data.text, long.transcript); assert.equal(request.max_tokens, 3000); assert.deepEqual(request.thinking, { type: 'disabled' }); assert.equal(request.output_config, undefined);
 });
 test('framework and prompt wording remain byte-identical to front-end prompt()', async () => {
   const app = await readFile(new URL('../../src/app.js', import.meta.url), 'utf8');

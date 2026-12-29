@@ -1,6 +1,6 @@
 # Well Said
 
-Hi, I'm Irene. English is my second language, and I built Well Said because I wanted a place to practice speaking clearly under time pressure: answer first, then context, then a question. I'm not a software engineer. I designed the product and directed AI coding agents to build it, reviewing and testing every step myself. It's free to try, and I'd love your feedback.
+Hi, I'm Irene. English is my second language, and I built Well Said because I wanted a place to practice speaking clearly under time pressure: answer first, then context, then a question. I'm not a software engineer. I designed the product, directed AI coding agents to build it, and made the key decisions along the way. It's free to try, and I'd love your feedback.
 
 *A calm coach for clear, confident speaking.*
 
@@ -58,7 +58,7 @@ Impromptu speaking and a mock interview with follow-up questions. See `ROADMAP.m
 
 ## Privacy
 
-Practice data stays in your browser's `localStorage`. Built-in feedback sends your question and answer text to the Well Said service and Anthropic. The Well Said service does not store them; Anthropic handles them under its API terms. Your optional profile is not sent to it. You can instead use your own Anthropic key, which stays in your browser and is sent only to `api.anthropic.com`, or use Copy prompt; exported backups leave the key out.
+Practice data stays in your browser's `localStorage`. With Add punctuation automatically on, dictated transcript text is sent to the Well Said service and Anthropic when you finish speaking; turn it off in Settings. Built-in feedback sends your question and answer text to the Well Said service and Anthropic. The Well Said service does not store any of this text; Anthropic handles it under its API terms. If you add your own Anthropic key, punctuation and feedback requests go only to Anthropic. Your optional profile is not sent to the Well Said service. You can instead use your own Anthropic key, which stays in your browser and is sent only to `api.anthropic.com`, or use Copy prompt; exported backups leave the key out.
 
 ## Design
 

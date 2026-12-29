@@ -134,7 +134,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}
 </header>
 <main id="main"></main>
 <footer class="foot">
-  <p>Practice data stays in this browser. Built-in feedback sends your question and answer to the Well Said service and Anthropic. The Well Said service does not store them; Anthropic handles them under its API terms. Your optional profile is not sent to the built-in service.</p>
+  <p>Practice data stays in this browser. With Add punctuation automatically on, dictated transcript text is sent to the Well Said service and Anthropic when you finish speaking; turn it off in Settings. Built-in feedback sends your question and answer to the Well Said service and Anthropic. The Well Said service does not store any of this text; Anthropic handles it under its API terms. If you add your own Anthropic key, punctuation and feedback requests go only to Anthropic. Your optional profile is not sent to the built-in service.</p>
   <p>Frameworks: ACQ and PRO from Vinh Giang’s talk <a href="https://www.youtube.com/watch?v=aA3O-mczM_8" target="_blank" rel="noopener">“You’re Making These Communication Mistakes”</a>. SCQA from Barbara Minto’s <em>The Pyramid Principle</em>. What · So what · Now what from Rolfe, Freshwater and Jasper’s reflective model. STAR and Present–Past–Future are widely used interview structures.</p>
 </footer>
 <dialog id="dlg"></dialog>
@@ -245,7 +245,7 @@ const LIMITS = [[60, '60 sec'], [90, '90 sec'], [120, '2 min'], [180, '3 min']];
 /* ---------- storage ---------- */
 const KEY = 'answerFirst.v1';
 const FEEDBACK_SERVICE_URL = window.WELL_SAID_FEEDBACK_SERVICE_URL || 'https://well-said-feedback.well-said-feedback-worker.workers.dev';
-const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-6', lang: 'en', profile: '', voice: '', recognitionLang: 'en-US', rate: 0.9, lim: 90, mode: 'acq', pause: true }, qbank: [], answers: {}, history: [] };
+const DEF = { settings: { apiKey: '', model: 'claude-sonnet-5-6', lang: 'en', profile: '', voice: '', recognitionLang: 'en-US', rate: 0.9, lim: 90, mode: 'acq', pause: true, punctuation: true }, qbank: [], answers: {}, history: [] };
 let D = load();
 function load() {
   try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && typeof x === 'object') { const s = { ...DEF.settings, ...(x.settings || {}) }; if (s.model === 'claude-sonnet-5-5') s.model = DEF.settings.model; return { ...DEF, ...x, settings: s }; } } catch (_) {}
@@ -273,7 +273,7 @@ const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const limEn = s => s >= 120 ? (s / 60) + ' minutes' : s + ' seconds';
 const sents = t => (String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => /[A-Za-z]/.test(s));
 const count = (t, list) => list.map(([l, re]) => [l, (String(t || '').match(re) || []).length]).filter(x => x[1]);
-const plain = t => (String(t || '').replace(/\/+/g, ' ').toLowerCase().match(/[a-z0-9]+/g) || []).join(' ');
+const plain = t => (String(t || '').replace(/\/+/g, ' ').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
 const ordinaryStart = new Set("a able about above across actually after again ago almost alone already also although always am among an and another any anyone anything are around as at away back bad be because been before behind being below best better between big both but by can cannot care case certain clearly come common could day different did do does done don't can't won't didn't doesn't isn't wasn't down during each early easy either else enough even ever every everyone everything example far few first follow for from full further get give go good great had has have he he's help her here high him his how however if important in including into is it it's its just keep kind know large last later leave left less let like likely little long look made make many me mean might more most much must my near need never new next no not now of off often old on once one only or other our out over own particular people perhaps place point possible problem provide public quite rather really right same say see seem she she's should since small so some someone something sometimes soon still such take than that that's the their them then there there's therefore these they they're thing think this those though through time to today together too try two under understand until up us use useful very want was way we we're well were what when where which while who whole why will with within without would year yes yet you you're your it’s that’s we’re they’re you’re he’s she’s there’s don’t can’t won’t didn’t doesn’t isn’t wasn’t".split(' '));
 function continuedCase(part) {
   const m = String(part || '').match(/^[A-Za-z][A-Za-z'’]*/); if (!m) return part;
@@ -300,13 +300,21 @@ const myQs = () => D.qbank.map(x => x.q);
 const today = () => new Date().toISOString().slice(0, 10);
 
 /* ---------- practice state ---------- */
-const st = { state: 'idle', topic: pool(set.mode)[0], custom: '', cur: '', curMode: set.mode, text: '', partial: '', chunks: [], t0: 0, secs: 0, lim: set.lim, timer: 0, thinkEnd: 0, mic: '', fb: '', fbState: '', fbMessage: '', hid: false };
+const st = { state: 'idle', topic: pool(set.mode)[0], custom: '', cur: '', curMode: set.mode, text: '', partial: '', chunks: [], t0: 0, secs: 0, lim: set.lim, timer: 0, thinkEnd: 0, mic: '', micErr: '', heard: false, shortEnds: 0, fb: '', fbState: '', fbMessage: '', punctState: '', punctMessage: '', hid: false };
 const topic = () => st.custom.trim() || st.topic;
 
 /* speech recognition (Web Speech API) */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 let recRestart = 0;
+let micWatch = 0;
+const inWechat = /MicroMessenger/i.test(navigator.userAgent);
+function micMessage() {
+  const tail = ' You can type your answer below.';
+  if (inWechat) return 'Dictation does not work inside WeChat. Tap ··· at the top right and open this page in Safari or Chrome.' + tail;
+  const m = { none: 'This browser cannot do dictation. Open this page in Chrome, Edge or Safari.', 'not-allowed': 'The microphone is blocked for this site. Allow it in your browser’s site settings, then press Start again.', 'audio-capture': 'No microphone was found. Plug one in or check your sound settings.', network: 'This browser could not reach its speech service. Try another browser or check your connection.', 'service-not-allowed': 'This browser refused dictation. On iPhone, turn on Dictation in Settings → General → Keyboard. Otherwise open the page in Chrome or Safari.', 'language-not-supported': 'This browser does not support the chosen dictation accent. Change it in Settings.', silent: 'Nothing heard yet. Check that your microphone is not muted or try another browser.', repeat: 'Dictation keeps stopping before it can listen. Try another browser.' };
+  return (m[st.micErr] || m.silent) + tail;
+}
 function addChunk(text) {
   text = String(text || '').trim(); if (!text) return;
   st.chunks.push({ text });
@@ -318,7 +326,7 @@ function flushPartial() {
 function micStart() {
   if (!SR) { st.mic = 'none'; return; }
   try {
-    const r = new SR(); rec = r; r.lang = set.recognitionLang || 'en-US'; r.continuous = true; r.interimResults = true;
+    const r = new SR(); rec = r; r.born = Date.now(); r.lang = set.recognitionLang || 'en-US'; r.continuous = true; r.interimResults = true;
     r.onresult = e => {
       if (st.state !== 'rec' || st.mic !== 'on') return;
       let pending = '';
@@ -327,22 +335,26 @@ function micStart() {
         if (r.isFinal) { if (i >= e.resultIndex) { addChunk(text); st.partial = ''; } }
         else if (String(text || '').trim()) pending += (pending ? ' ' : '') + text.trim();
       }
-      st.partial = pending;
+      const hadMessage = !!st.micErr;
+      r.heard = st.heard = true; clearTimeout(micWatch); st.micErr = ''; st.partial = pending;
       st.text = dictationText();
-      live();
+      if (hadMessage) render(); else live();
     };
-    r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; flushPartial(); micStop(); st.mic = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'fail'; render(); };
+    r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') { if (!st.heard) { st.micErr = 'silent'; render(); } return; } st.micErr = e.error; flushPartial(); micStop(); st.mic = 'fail'; render(); };
     r.onend = () => {
       if (r !== rec || st.state !== 'rec' || st.mic !== 'on') return;
       // Browsers may end a continuous session after a pause. Keep its last interim words,
       // then create a fresh session; reusing the ended object is less reliable in Chrome.
       flushPartial(); rec = null; clearTimeout(recRestart);
+      const quick = !r.heard && Date.now() - r.born < 1000;
+      st.shortEnds = quick ? st.shortEnds + 1 : 0;
+      if (st.shortEnds >= 3) { st.micErr = 'repeat'; st.mic = 'fail'; render(); return; }
       recRestart = setTimeout(() => { if (st.state === 'rec' && st.mic === 'on' && !rec) micStart(); }, 50);
     };
     r.start(); st.mic = 'on';
-  } catch (_) { st.mic = 'fail'; }
+  } catch (_) { st.mic = 'fail'; st.micErr = 'network'; }
 }
-function micStop() { clearTimeout(recRestart); const r = rec; rec = null; if (r) { r.onresult = null; r.onerror = null; r.onend = null; try { r.stop(); } catch (_) {} } }
+function micStop() { clearTimeout(recRestart); clearTimeout(micWatch); const r = rec; rec = null; if (r) { r.onresult = null; r.onerror = null; r.onend = null; try { r.stop(); } catch (_) {} } }
 function live() {
   const e = $('#live'); if (!e) return;
   if (!st.text && !st.partial) { e.replaceChildren(h('i', { text: 'Start speaking. Your words will appear here…' })); return; }
@@ -360,21 +372,24 @@ function start() {
   go();
 }
 function go() {
-  Object.assign(st, { state: 'rec', text: '', partial: '', chunks: [], t0: Date.now(), secs: 0, lim: set.lim, fb: '', fbState: '', fbMessage: '', mic: '' });
+  Object.assign(st, { state: 'rec', text: '', partial: '', chunks: [], t0: Date.now(), secs: 0, lim: set.lim, fb: '', fbState: '', fbMessage: '', punctState: '', punctMessage: '', mic: '', micErr: SR ? '' : 'none', heard: false, shortEnds: 0 });
   micStart(); clearInterval(st.timer);
+  micWatch = setTimeout(() => { if (st.state === 'rec' && !st.heard && st.mic === 'on') { st.micErr = 'silent'; render(); } }, 8000);
   st.timer = setInterval(() => { const left = Math.max(0, st.lim - Math.floor((Date.now() - st.t0) / 1000)); const e = $('#left'); if (e) e.textContent = clock(left); if (left <= 0) stop(); }, 250);
   render();
 }
 function stop() {
   if (st.state !== 'rec') return;
-  clearInterval(st.timer); if (st.mic === 'on') flushPartial(); micStop();
+  const dictated = st.mic === 'on';
+  clearInterval(st.timer); if (dictated) flushPartial(); micStop();
   const ta = $('#typed');
   if (ta) st.text = ta.value;
   else st.text = dictationText();
   st.secs = Math.max(1, Math.min(st.lim, Math.round((Date.now() - st.t0) / 1000)));
   st.state = 'done';
-  if (st.text.trim()) { D.history.unshift({ ts: new Date().toISOString(), date: today(), q: st.cur, mode: st.curMode, secs: st.secs, text: st.text.trim(), words: words(st.text) }); D.history = D.history.slice(0, 200); persist(); }
+  if (st.text.trim()) { D.history.unshift({ ts: new Date().toISOString(), date: today(), q: st.cur, mode: st.curMode, secs: st.secs, text: st.text.trim(), words: words(st.text), typed: !dictated }); D.history = D.history.slice(0, 200); persist(); }
   render();
+  if (dictated && set.punctuation && st.text.trim()) punctuate(st.text);
 }
 function syncHistory() { const x = D.history[0]; if (x && x.q === st.cur && x.ts && Date.now() - Date.parse(x.ts) < 6 * 3600e3) { x.text = st.text.trim(); x.words = words(x.text); if (st.fb) x.feedback = st.fb; persist(); } }
 
@@ -418,6 +433,34 @@ async function serviceFeedback(text) {
     throw Object.assign(new Error(messages[code] || 'The feedback service is unavailable.'), { service: true });
   } catch (e) { if (e.name === 'AbortError') throw new Error('Feedback took too long. Try again.'); if (e.service) throw e; throw new Error('Could not reach the feedback service.'); }
   finally { clearTimeout(timer); }
+}
+function punctuationPrompt(text) { return 'Add punctuation, capitalization, and sentence breaks to this speech transcript. Return only the transcript. Do not add, remove, reorder, correct, or translate any word. Keep filler words, repetitions, false starts, grammar mistakes, and recognizer mistakes exactly as spoken.\n\nTranscript:\n"""\n' + text + '\n"""'; }
+// Same rule as worker/src/punctuation.js: words, numbers, symbols and quotes must all survive.
+function sameWords(a, b) {
+  const all = (t, re) => (String(t || '').match(re) || []).join(' ');
+  return plain(a) === plain(b) && all(a, /\p{N}+(?:[.,:]\p{N}+)*/gu) === all(b, /\p{N}+(?:[.,:]\p{N}+)*/gu) && all(a, /['’"“”]/g) === all(b, /['’"“”]/g)
+    && all(a.toLowerCase(), /[^\s.,!?;:'’"“”()\-–—…]/gu) === all(b.toLowerCase(), /[^\s.,!?;:'’"“”()\-–—…]/gu);
+}
+async function servicePunctuation(text) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const r = await fetch(FEEDBACK_SERVICE_URL.replace(/\/$/, '') + '/punctuate', { method: 'POST', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ transcript: text, lang: 'en' }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok && j.applied && typeof j.text === 'string' && sameWords(text, j.text)) return j.text;
+    throw new Error('Punctuation could not be added.');
+  } catch (e) { if (e.name === 'AbortError') throw new Error('Punctuation could not be added.'); throw e; }
+  finally { clearTimeout(timer); }
+}
+async function punctuate(text) {
+  if (st.punctState === 'run') return;
+  st.punctState = 'run'; st.punctMessage = 'Adding punctuation…'; render();
+  try {
+    const out = set.apiKey.trim() ? await claude(punctuationPrompt(text), Math.min(5000, words(text) * 3 + 2048)) : await servicePunctuation(text);
+    if (st.state === 'done' && st.text === text && sameWords(text, out)) { st.text = out; syncHistory(); st.punctMessage = ''; }
+    else if (st.state === 'done' && st.text === text) st.punctMessage = 'Punctuation could not be added.';
+  } catch (_) { if (st.state === 'done' && st.text === text) st.punctMessage = 'Punctuation could not be added.'; }
+  if (st.punctMessage === 'Adding punctuation…') st.punctMessage = '';
+  st.punctState = ''; render();
 }
 async function feedback() {
   const text = st.text.trim(); if (!text) { toast('There is nothing to review yet.'); return; }
@@ -547,6 +590,7 @@ function openSettings() {
   const model = h('input', { type: 'text', autocomplete: 'off' }); model.value = set.model;
   const lang = h('select', null, [['en', 'English'], ['zh', '简体中文']].map(([v, l]) => { const o = h('option', { value: v, text: l }); if (v === set.lang) o.selected = true; return o; }));
   const recogLang = h('select', { 'aria-label': 'Dictation accent' }, [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['en-SG', 'English (Singapore)'], ['en-AU', 'English (Australia)']].map(([v, l]) => { const o = h('option', { value: v, text: l }); if (v === (set.recognitionLang || 'en-US')) o.selected = true; return o; }));
+  const punctuation = h('input', { type: 'checkbox' }); punctuation.checked = set.punctuation !== false;
   const voice = h('select', { 'aria-label': 'Read-aloud voice' }, [h('option', { value: '', text: 'Automatic (best available)' }), ...voices.map(v => h('option', { value: v.name, text: v.name + ' (' + v.lang.replace('_', '-') + ')' + (v.name === curVoice()?.name ? ' · recommended' : '') }))]);
   voice.value = voices.some(v => v.name === set.voice) ? set.voice : '';
   const voiceSetting = TTS ? h('div', { class: 'f' },
@@ -556,16 +600,17 @@ function openSettings() {
       h('span', { class: 'note', text: 'Edge has free natural voices. On a Mac, download a Premium voice in System Settings.' }))) : h('p', { class: 'note', text: 'This browser cannot read aloud.' });
   const prof = h('textarea', { style: 'min-height:90px', placeholder: 'e.g. MBA student, 6 years in credit, targeting credit research roles; native Mandarin speaker.' }); prof.value = set.profile;
   const file = h('input', { type: 'file', accept: 'application/json', style: 'display:none', onchange: e => importData(e.target.files[0]) });
-  d.replaceChildren(h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); set.apiKey = key.value.trim(); set.model = model.value.trim() || DEF.settings.model; set.lang = lang.value; set.profile = prof.value; set.recognitionLang = recogLang.value; set.voice = voice.value; persist(); d.close(); render(); toast('Settings saved.'); } },
+  d.replaceChildren(h('form', { method: 'dialog', onsubmit: e => { e.preventDefault(); set.apiKey = key.value.trim(); set.model = model.value.trim() || DEF.settings.model; set.lang = lang.value; set.profile = prof.value; set.recognitionLang = recogLang.value; set.voice = voice.value; set.punctuation = punctuation.checked; persist(); d.close(); render(); toast('Settings saved.'); } },
     h('h2', { text: 'Settings' }),
     h('label', { class: 'f' }, 'Feedback language', lang),
     h('label', { class: 'f' }, 'Dictation accent', recogLang),
+    h('label', { class: 'f' }, punctuation, ' Add punctuation automatically'),
     voiceSetting,
     h('details', { class: 'own-key' }, h('summary', { text: 'Use my own API key' }),
       h('label', { class: 'f' }, 'Feedback works without a key. Add your own Anthropic API key only if you want to use your own account. It is stored only in this browser and sent only to api.anthropic.com.', key),
       h('label', { class: 'f' }, 'Model', model),
       h('label', { class: 'f' }, 'About you (optional). Helps feedback from your own key; the built-in service does not send it.', prof)),
-    h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: 'Export my data', onclick: exportData }), h('button', { class: 'btn sm', type: 'button', text: 'Import data', onclick: () => file.click() }), file,
+    h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: 'Export backup (for restoring)', onclick: exportData }), h('button', { class: 'btn sm', type: 'button', text: 'Export spreadsheet', onclick: exportCsv }), h('button', { class: 'btn sm', type: 'button', text: 'Import data', onclick: () => file.click() }), file,
       h('button', { class: 'btn sm danger', type: 'button', text: 'Delete all data', onclick: () => { if (confirm('Delete all answers, history and settings in this browser?')) { localStorage.removeItem(KEY); location.reload(); } } })),
     h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'submit', text: 'Save' }), h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => d.close() }))));
   d.showModal();
@@ -576,6 +621,15 @@ function exportData() {
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' })), download: 'well-said-backup-' + today() + '.json' });
     document.body.append(a); a.click(); a.remove(); return true;
   } catch (_) { toast('Could not start the backup download. Your data was not changed.'); return false; }
+}
+function csvCell(x) { x = String(x == null ? '' : x); if (/^[=+\-@]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; }
+function exportCsv() {
+  if (!D.history.length) { toast('There is nothing to export yet.'); return false; }
+  try {
+    const rows = [['Date and time', 'Question', 'Answer', 'Seconds', 'Words', 'Words per minute', 'Filler words', 'Feedback']];
+    D.history.forEach(x => { const w = x.words == null ? words(x.text) : x.words, wpm = x.typed || !x.secs ? '' : Math.round(w / x.secs * 60), fillers = count(x.text, FILLERS).map(a => a[0] + ' ×' + a[1]).join('; '); rows.push([x.ts || x.date || '', x.q, x.text, x.secs, w, wpm, fillers, x.feedback || '']); });
+    const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: 'well-said-practice-' + today() + '.csv' }); document.body.append(a); a.click(); a.remove(); return true;
+  } catch (_) { toast('Could not start the spreadsheet download. Your data was not changed.'); return false; }
 }
 function isObject(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
 function validBackup(x) {
@@ -723,7 +777,7 @@ function practice() {
       h('select', { class: 'inl', 'aria-label': 'Time limit', onchange: e => { set.lim = +e.target.value; persist(); render(); } }, LIMITS.map(([v, l]) => { const o = h('option', { value: String(v), text: l }); if (v === set.lim) o.selected = true; return o; })),
       h('button', { class: 'btn pri', type: 'button', text: 'Start', onclick: start }),
       h('button', { class: 'btn', type: 'button', text: 'Random question', onclick: () => { const all = [...myQs(), ...pool(set.mode)]; st.custom = ''; st.topic = all[Math.floor(Math.random() * all.length)]; render(); } })));
-    out.push(h('p', { class: 'note', text: SR ? 'Press Start and speak. Your words are transcribed live and the timer stops on its own.' : 'This browser has no built-in speech recognition. Use Chrome or Edge, or type your answer (or use your system dictation) when the timer starts.' }));
+    out.push(h('p', { class: 'note', text: SR ? 'Chrome and Edge usually work best for dictation. Press Start and speak; your words are transcribed live.' : micMessage() }));
     out.push(modePicker());
     out.push(h('div', { class: 'two' },
       h('label', { class: 'f' }, 'Pick a question', h('select', { onchange: e => { st.topic = e.target.value; st.custom = ''; render(); } }, mine.length ? h('optgroup', { label: 'My questions' }, mine.map(opt)) : null, h('optgroup', { label: FW[set.mode] ? FW[set.mode].name + ' questions' : 'Interview questions' }, pool(set.mode).map(opt)))),
@@ -737,17 +791,17 @@ function practice() {
     fwBox(st.curMode, true), h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Ready, start', onclick: () => { st.thinkEnd = Date.now(); } }), h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => { clearInterval(st.timer); st.state = 'idle'; render(); } })));
   if (recg) out.push(fwBox(st.curMode, true), h('div', { class: 'clock' }, h('span', { id: 'left', text: clock(Math.max(0, st.lim - Math.floor((Date.now() - st.t0) / 1000))) }), h('small', { text: limEn(st.lim) })),
     st.mic === 'on' ? h('div', { class: 'live', id: 'live', 'aria-live': 'off' }) : h('textarea', { id: 'typed', placeholder: 'Type or dictate your answer here', oninput: e => { st.text = e.target.value; } }, st.text),
-    st.mic === 'denied' ? h('p', { class: 'note', text: 'Microphone access was blocked. Allow it in the address bar, or type your answer.' }) : st.mic === 'fail' ? h('p', { class: 'note', text: 'Speech recognition stopped. Keep going by typing, or use your system dictation.' }) : null,
-    st.mic === 'on' ? h('p', { class: 'note', text: 'Dictation has no punctuation yet; edit the transcript if needed.' }) : null,
-    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Done', onclick: stop }), st.mic === 'on' ? h('button', { class: 'btn', type: 'button', text: 'Type instead', onclick: () => { flushPartial(); micStop(); st.text = dictationText(); st.mic = 'typed'; render(); } }) : null));
+    st.micErr || st.mic === 'none' || st.mic === 'fail' ? h('p', { class: 'note', role: 'status', text: micMessage() }) : null,
+    st.mic === 'on' ? h('p', { class: 'note', text: set.punctuation ? 'Punctuation will be added after you finish; you can still edit the transcript.' : 'Dictation has no punctuation yet; edit the transcript if needed.' }) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', text: 'Done', onclick: stop }), st.mic === 'on' ? h('button', { class: 'btn', type: 'button', text: 'Type instead', onclick: () => { flushPartial(); micStop(); st.text = dictationText(); st.mic = 'typed'; st.micErr = ''; render(); } }) : null));
   if (done) {
     const w = words(st.text), wpm = st.secs ? Math.round(w / st.secs * 60) : 0, rw = rewriteOf(st.fb);
-    out.push(h('p', { class: 'note', text: st.secs + (st.secs === 1 ? ' second · ' : ' seconds · ') + w + ' words · ' + wpm + ' words per minute (natural pace is about 130–160). Fix any transcription errors below.' }), checkBox(),
+    out.push(h('p', { class: 'note', text: st.secs + (st.secs === 1 ? ' second · ' : ' seconds · ') + w + ' words · ' + wpm + ' words per minute (natural pace is about 130–160). Fix any transcription errors below.' }), st.punctMessage ? h('p', { class: 'feedback-state', role: 'status', text: st.punctMessage }) : null, checkBox(),
       h('textarea', { id: 'typed', oninput: e => { st.text = e.target.value; } }, st.text),
       h('div', { class: 'feedback-actions' }, h('div', { class: 'row' },
         h('button', { class: 'btn pri', type: 'button', disabled: st.fbState === 'run' || null, text: st.fbState === 'run' ? 'Reviewing…' : st.fb ? 'Get feedback again' : 'Get feedback', onclick: feedback }),
         h('button', { class: 'btn', type: 'button', text: 'Try again', onclick: () => { if (sh.on) shStop(); syncHistory(); st.state = 'idle'; render(); } })),
-        !set.apiKey.trim() ? h('p', { class: 'note', text: 'Get feedback sends your question and answer to the Well Said service and Anthropic. See the footer for details.' }) : null,
+        !set.apiKey.trim() ? h('p', { class: 'note', text: 'With Add punctuation automatically on, dictated transcript text is sent when you finish speaking; turn it off in Settings. Get feedback sends your question and answer to the Well Said service and Anthropic.' }) : null,
         st.fbMessage ? h('p', { class: 'feedback-state' + (st.fbState === 'err' ? ' error' : ''), role: 'status', text: st.fbMessage }) : null),
       h('details', { class: 'more-options' }, h('summary', { text: 'More options' }),
         h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: 'Copy prompt', title: 'Copy a ready-made prompt to paste into Claude or ChatGPT', onclick: copyPrompt }), h('button', { class: 'btn', type: 'button', text: 'Paste feedback', onclick: pasteFeedback }), h('button', { class: 'btn', type: 'button', text: 'Save my answer as model answer', onclick: () => editAnswer(st.cur, st.text.trim()) }))),
@@ -770,7 +824,7 @@ function historyList() {
     h('div', { class: 'sub', text: x.text }), x.feedback ? h('div', { class: 'fb', text: x.feedback }) : null,
     h('div', { class: 'row', style: 'margin-top:6px' }, x.feedback && rewriteOf(x.feedback) ? h('button', { class: 'btn sm', type: 'button', text: 'Save rewrite as model answer', onclick: () => editAnswer(x.q, rewriteOf(x.feedback)) }) : null,
       h('button', { class: 'btn sm danger', type: 'button', text: 'Delete', onclick: () => { D.history.splice(i, 1); persist(); render(); } }))));
-  return h('section', { class: 'card' }, h('h2', { text: 'History' }), h('div', { class: 'box row', style: 'justify-content:space-between' }, h('span', { text: 'Your practice is saved in this browser only. Export a backup to keep it safe or move it to another device.' }), h('button', { class: 'btn sm', type: 'button', text: 'Export backup', onclick: exportData })), rows.length ? h('div', null, rows) : h('p', { class: 'note', text: 'Nothing yet. Each answer you record is saved here.' }));
+  return h('section', { class: 'card' }, h('h2', { text: 'History' }), h('div', { class: 'box row', style: 'justify-content:space-between' }, h('span', { text: 'Your practice is saved in this browser only. Export a backup to restore it later, or a spreadsheet to review it.' }), h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: 'Export backup (for restoring)', onclick: exportData }), h('button', { class: 'btn sm', type: 'button', text: 'Export spreadsheet', onclick: exportCsv }))), rows.length ? h('div', null, rows) : h('p', { class: 'note', text: 'Nothing yet. Each answer you record is saved here.' }));
 }
 function render() {
   const f = document.activeElement && ['custom', 'typed'].includes(document.activeElement.id) ? document.activeElement.id : '', pos = f ? document.activeElement.selectionStart : 0;
